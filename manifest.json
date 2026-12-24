@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Big Snowballs",
+  "version": "1.2.0",
+  "description": "Unofficial. Roll huge snowballs that never fall apart in your claude.ai chats.",
+  "permissions": ["storage"],
+  "icons": { "128": "icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Big Snowballs" },
+  "content_scripts": [
+    { "matches": ["https://claude.ai/*"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" }
+  ]
+}
