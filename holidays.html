@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Set up Four Seasons</title>
+<style>
+:root { color-scheme: light dark; --bg:#faf9f5; --card:#fff; --fg:#1f1e1d; --mut:#6b6963; --acc:#c6613f; --line:#dedcd1 }
+@media (prefers-color-scheme: dark) { :root { --bg:#1f1e1d; --card:#292826; --fg:#f0eee6; --mut:#a3a097; --line:#3d3c38 } }
+body { margin: 0; padding: 40px 20px; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif }
+main { max-width: 760px; margin: auto } h1 { font-size: 26px; margin: 0 0 6px } h2 { font-size: 15px; margin: 26px 0 8px } p { margin: 0 0 14px; color: var(--mut) }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px }
+label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer }
+label:has(:checked) { border-color: var(--acc) } input { accent-color: var(--acc); margin: 4px 0 0 } small { display: block; color: var(--mut) }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; margin-right: 6px; cursor: pointer }
+.note { padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px } .note b { color: var(--fg) } .next { margin-top: 40px } #saved { color: var(--mut) }
+</style>
+<main>
+<h1>Where should it run?</h1>
+<p>Your browser asks you before each new site. Reload any chats you already have open there.</p>
+<p class="note"><b>Why does it say "read and change all your data"?</b> Browsers show that same warning for any extension that draws on a page. Four Seasons only looks at where the message box and sidebar are, so it knows where to draw. It does not read your chats or what you type, and it sends nothing anywhere. Untick a site to take the permission away.</p>
+<div class="grid" id="sites"></div>
+<h1 class="next">Which holidays do you celebrate?</h1>
+<p>The ones you tick appear by themselves on their dates, on top of the season. You can come back here from the extension's menu, where you can also show any holiday right now.</p>
+<button id="all">Tick all</button><button id="none">Clear</button><span id="saved" role="status"></span>
+<div id="list"></div>
+</main>
+<script src="sites.js"></script>
+<script src="holidays.js"></script>
+<script src="holidays-page.js"></script>
+</html>

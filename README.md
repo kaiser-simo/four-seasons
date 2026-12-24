@@ -1,10 +1,33 @@
 # Four Seasons
 
-A small Chrome extension that brings seasons and weather to claude.ai chats. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
+A small Chrome extension that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
 
 ![Snow, petals, fireflies and leaves on a test page](docs/screenshot.png)
 
-*Screenshot taken on a test page.*
+![Fire-dancers, kukeri, a menorah and papel picado on a test page](docs/holidays.png)
+
+*Screenshots taken on a test page.*
+
+## Privacy
+
+**It does not read your chats or what you type, and it sends nothing anywhere.**
+
+### Why does the browser say it can "read and change all your data"?
+
+Browsers show that same warning for any extension that draws on a page, whatever it does there. They have no smaller permission for "only draw on top".
+
+What Four Seasons looks at on the page:
+
+- where the message box and sidebar are, and how rounded the box is
+- whether the page is light or dark
+- the page address, to tell a chat from a settings page
+- where your mouse is, so you can grab things
+
+It makes no network requests, has no analytics and no accounts. Your settings, including the holidays you tick, are saved in your browser with `chrome.storage.local`.
+
+It runs on `https://claude.ai/*`, plus any optional site you allow. It uses two permissions: `storage` for your settings, and `scripting` to start on the optional sites you allow.
+
+You don't have to take this on trust: the code is all here, unminified. Search it for `fetch` and you won't find a request.
 
 ## Install
 
@@ -12,6 +35,10 @@ A small Chrome extension that brings seasons and weather to claude.ai chats. Rol
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
 4. Reload claude.ai. If the site is showing its own snow as well, click the snowflake at the top right to turn that off.
+
+### Firefox
+
+Firefox needs a slightly different manifest. Run `node build-firefox.mjs` to make a `four-seasons-firefox` folder next to this one. Then open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the `manifest.json` in that folder. Firefox removes temporary add-ons when it closes. The Firefox copy passes Mozilla's checker but has not been tried much yet.
 
 ## Play
 
@@ -37,23 +64,38 @@ Rain, wind and thunder are separate switches that work in any season. Rain thins
 
 **Flashing light:** thunder adds one soft flash per strike, at least five seconds apart. It is off by default, and the flash is skipped if your system is set to reduce motion.
 
+## Other sites
+
+It always runs on claude.ai. ChatGPT, Gemini, DeepSeek and Microsoft Copilot are optional: open the toolbar menu, click **Choose holidays and sites**, and tick the ones you want. Your browser asks you before each one, and unticking a site takes the permission away again.
+
+The personal version of Copilot (copilot.com) has not been tested yet. If something sits in the wrong place on any site, please open an issue.
+
+## Holidays
+
+After installing, a page asks where it should run and which holidays you celebrate. The ones you tick appear on their dates, on top of the season. Nothing shows until you tick something. You can also show any holiday right away from the menu.
+
+- **Winter:** Christmas, Hanukkah, New Year, Lunar New Year, Valentine's Day
+- **Spring:** Easter (Western and Orthodox), Passover, Holi, Nowruz, St Patrick's Day
+- **Autumn:** Halloween, Diwali, Day of the Dead, Thanksgiving (US), Mid-Autumn Festival
+- **Any season:** Eid
+- **Bulgaria:** Survakane, Kukeri, Trifon Zarezan, Baba Marta, Day of the Cyrillic Alphabet, Rose Festival, Nestinari, Enyovden
+- **Netherlands:** Carnival, King's Day, Sinterklaas
+
+Dates are worked out in your browser. Eid uses the calculated Umm al-Qura calendar, so it can be a day off from local moon sighting. Holi and Diwali are listed up to 2035.
+
+Spotted a wrong date, or something drawn in a way that does not sit right? Please open an issue.
+
 The same menu sets the biggest size, growth speed, how much falls, whether to show it in all chats, and whether balls land on the message box.
-
-## Privacy
-
-The extension collects nothing and makes no network requests. It looks at the page layout (the position of the message box and sidebar, and the background colour) to know where to draw. It does not read your chats or what you type. Settings are saved in your browser with `chrome.storage.local`.
-
-It runs only on `https://claude.ai/*` and asks for one permission, `storage`, for those settings.
 
 ## How it works
 
-Nearly everything is in `content.js`: a transparent canvas over the page, height maps for the piles, and simple circle physics. `background.js` only handles the keyboard shortcut. There are no dependencies and no build step. It contains no code from claude.ai.
+Nearly everything is in `content.js`: a transparent canvas over the page, height maps for the piles, and simple circle physics. `holidays.js` has the holiday dates and drawings, and `sites.js` lists the supported sites. `background.js` handles the keyboard shortcut and opens the holiday page once. There are no dependencies and no build step. It contains no code from any of these sites.
 
 If things land in the wrong place after a site update, `findBox()` in `content.js` is the place to look.
 
 ## Disclaimer
 
-This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC.
+This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Anthropic. Nor is it connected with OpenAI, Google, DeepSeek or Microsoft. All names belong to their owners.
 
 ## License
 

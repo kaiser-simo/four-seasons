@@ -12,9 +12,12 @@ button { width: 100%; padding: 8px; font: inherit; color: inherit; background: n
 p { margin: 12px 0 0; color: var(--mut); font-size: 12px }
 select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px }
 fieldset { display: flex; justify-content: space-between; margin: 0 0 14px; padding: 0; border: 0 } legend { padding: 0; margin-bottom: 4px } fieldset label { display: flex; align-items: center; gap: 4px; margin: 0 }
+select { max-width: 158px } #choose { margin-bottom: 14px }
 </style>
 <label class="sw">Show seasons <input type="checkbox" id="on"></label>
 <label>Season <select id="season"><option value="auto">Auto (by date)</option><option value="winter">Winter: snow</option><option value="spring">Spring: petals</option><option value="summer">Summer: fireflies</option><option value="autumn">Autumn: leaves</option></select></label>
+<label>Holiday <select id="holiday"><option value="auto">Mine, on their dates</option><option value="none">None</option></select></label>
+<button id="choose">Choose holidays and sites</button>
 <fieldset><legend>Weather</legend>
 <label><input type="checkbox" id="rain"> Rain</label><label><input type="checkbox" id="wind"> Wind</label><label><input type="checkbox" id="thunder"> Thunder</label>
 </fieldset>
@@ -26,5 +29,6 @@ fieldset { display: flex; justify-content: space-between; margin: 0 0 14px; padd
 <button id="clear">Crumble all balls</button>
 <p><span id="key"></span>Double-click a ball to crumble just that one.</p>
 <p>Seeing double? Click the snowflake at the top right of Claude to turn its own snow off.</p>
+<script src="holidays.js"></script>
 <script src="popup.js"></script>
 </html>

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const DEFAULTS = { on: true, maxR: 220, growth: 4, snowfall: 1, solid: true, chats: true, season: 'auto', rain: false, wind: false, thunder: false, clearedAt: 0 };
+  const DEFAULTS = { on: true, maxR: 220, growth: 4, snowfall: 1, solid: true, chats: true, season: 'auto', rain: false, wind: false, thunder: false, holiday: 'auto', celebrate: [], clearedAt: 0 };
   const CELL = 4, GRAV = 1900, STEP = 1 / 120, MAX_BALLS = 40;
   let cfg = { ...DEFAULTS };
 
@@ -10,10 +10,16 @@
   const g = canvas.getContext('2d');
   const root = document.documentElement;
 
+  const site = FourSeasonsSites.find((s) => s.hosts.includes(location.hostname));
+  if (!site || window.fourSeasonsRunning) return;
+  window.fourSeasonsRunning = true;
+
   let W = 0, H = 0, dark = true, running = false, last = 0, acc = 0, scanAt = 0, box = null;
   let flakes = [], balls = [], chunks = [], held = null, swallow = false;
   let season = 'winter', skin = 'winter'; // skin is what piles and balls are made of; summer has neither
   let wind = 0, clock = Math.random() * 60, drops = [], splashes = [], flies = [], bolt = null, nextBolt = 0, flash = 0;
+  let inset = 1;
+  let fest = [], festKey = '', festAt = 0, bits = [], puffs = [], mem = {}; // holidays, see holidays.js
   const mouse = { x: -999, y: -999 };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let press = { ball: null, t: 0, x: 0, y: 0 }, eatDouble = 0;
@@ -104,10 +110,21 @@
     box = findBox();
     const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
     if (m && m.length >= 3 && (m[3] === undefined || +m[3] > 0)) dark = (+m[0] + +m[1] + +m[2]) / 3 < 128;
-    else dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    else {
+      const scheme = getComputedStyle(root).colorScheme; // some sites paint no background of their own
+      dark = /^(only )?dark/.test(scheme) ? true : /^(only )?light$/.test(scheme) ? false : matchMedia('(prefers-color-scheme: dark)').matches;
+    }
     const side = document.querySelector('[aria-label="Resize sidebar"]');
     const s = side ? side.getBoundingClientRect() : null;
-    floor.nextL = s && s.height > 0 && s.right < W * 0.6 ? Math.max(0, s.right) : 0;
+    let left = s && s.height > 0 && s.right < W * 0.6 ? Math.max(0, s.right) : 0;
+    // Elsewhere, a sidebar is whatever tall, narrow thing is stuck to the left edge.
+    if (!left) for (const y of [H / 2, H - 60]) for (let el = document.elementFromPoint(3, y); el && el !== document.body; el = el.parentElement) {
+      const r = el.getBoundingClientRect();
+      if (r.left <= 2 && r.height >= H * 0.85 && r.width < W * 0.45) left = Math.max(left, r.right);
+    }
+    floor.nextL = left;
+    // On a pill-shaped box the pile stays off the curved ends.
+    inset = box ? Math.max(1, Math.min(parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0, box.offsetHeight / 2) * 0.55 - 8) : 1;
   }
 
   function resize() {
@@ -129,7 +146,7 @@
   const related = (a, b) => { for (let p = a; p; p = p.parent) if (p === b) return true; for (let p = b; p; p = p.parent) if (p === a) return true; return false; };
 
   function gather(b, gr, dx, chord) {
-    if (Math.abs(dx) < 0.02 || b.r >= cfg.maxR) return;
+    if (b.prop || Math.abs(dx) < 0.02 || b.r >= cfg.maxR) return;
     const c = clamp(Math.floor((b.x - gr.L) / CELL), 0, gr.h.length - 1);
     const half = chord || Math.max(5, Math.sqrt(2 * b.r * Math.max(1, gr.h[c])));
     const i0 = Math.max(0, Math.floor((b.x - half - gr.L) / CELL)), i1 = Math.min(gr.h.length - 1, Math.floor((b.x + half - gr.L) / CELL));
@@ -213,6 +230,7 @@
         continue;
       }
       b.vy += GRAV * dt;
+      if (b.spin) { b.a += b.spin * dt; b.spin *= 0.985; if (b.spin < 0.5) b.spin = 0; }
       if (wind && !b.base) b.vx += (wind * 26 * dt) / (12 + b.r); // small ones blow about, big ones barely move
       const n = Math.min(12, Math.ceil((Math.hypot(b.vx, b.vy) * dt) / Math.max(3, b.r * 0.5)) || 1);
       for (let i = 0; i < n; i++) {
@@ -234,9 +252,19 @@
     if (chunks.length < 1600) chunks.push({ leaf: skin === 'winter' ? '' : skin, i: Math.floor(Math.random() * 99), x, y, s, vx, vy, a: Math.random() * 6.28, w: (Math.random() - 0.5) * 9, split, p: Array.from({ length: 7 }, () => 0.75 + Math.random() * 0.4) });
   }
   function crumble(b) {
+    if (b.prop && b.prop.keep) { if (b !== held) { b.parent = null; b.vy = -520; b.spin = 26; } return; } // dreidels spin instead
     if (b === held) { held = null; root.classList.remove('bs-hold'); }
     for (const c of childrenOf(b)) c.parent = null; // whatever sat on top falls
     balls = balls.filter((q) => q !== b);
+    if (b.prop) {
+      const c = b.prop.colors, col = (i) => (b.prop.tint ? c[b.v % c.length] : c[i % c.length]);
+      for (let i = 0; i < (b.prop.puff ? 54 : 26); i++) {
+        const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * b.r, dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+        if (b.prop.puff) puffs.push({ x: b.x + dx, y: b.y + dy, vx: dx * 9 + b.vx * 0.3, vy: dy * 8 + b.vy * 0.2 - 40, s: 5 + Math.random() * 9, t: 0, c: col(i) });
+        else chunks.push({ leaf: '', i, x: b.x + dx, y: b.y + dy, s: b.r * (0.12 + Math.random() * 0.17), vx: b.vx * 0.5 + dx * 7, vy: b.vy * 0.4 + dy * 4 - 150 * Math.random(), a, w: (Math.random() - 0.5) * 14, split: 0, p: Array.from({ length: 5 }, () => 0.6 + Math.random() * 0.6), col: col(i) });
+      }
+      return;
+    }
     const leafy = skin !== 'winter';
     const n = Math.round(leafy ? clamp(b.r * 1.7, 16, 340) : clamp(14 + b.r * 0.75, 16, 150));
     for (let i = 0; i < n; i++) {
@@ -258,6 +286,7 @@
     const old = chunks;
     chunks = [];
     for (const k of old) {
+      if (k.rest !== undefined) { if ((k.rest -= dt) > 0) chunks.push(k); continue; } // bits of a smashed thing lie there, then fade
       const y0 = k.y;
       if (k.leaf) { // leaves flutter down
         k.vy += (105 + k.s * 4 - k.vy) * Math.min(1, dt * 3.2);
@@ -273,6 +302,7 @@
         if (k.y + k.s * 0.4 >= y) { gr = q; break; }
       }
       if (!gr) { chunks.push(k); continue; }
+      if (k.col) { k.y = y - k.s * 0.3; k.rest = 3; chunks.push(k); continue; }
       if (k.split > 0 && k.s > 2.5) {
         for (let i = 0; i < 3; i++) addChunk(k.x + (Math.random() - 0.5) * k.s, y - k.s * 0.5, k.s * 0.56, k.vx * 0.5 + (Math.random() - 0.5) * 170, -Math.min(230, k.vy * 0.22) * (0.4 + Math.random() * 0.8), k.split - 1);
       } else pile(gr, k.x, k.leaf ? k.s * 0.8 : k.s);
@@ -370,6 +400,52 @@
     if (!calm.matches) flash = 1;
   }
 
+  /* ---------- holidays ---------- */
+  const base = (x) => { const gr = boxTop.ok && x > boxTop.L && x < boxTop.R ? boxTop : floor; return gr.top - gr.h[clamp(Math.floor((x - gr.L) / CELL), 0, gr.h.length - 1)] * 0.6; };
+  function festivities(dt) {
+    if (clock >= festAt) {
+      festAt = clock + 5;
+      const on = FourSeasons.active(cfg), key = on.map((h) => h.id).join();
+      if (key !== festKey) {
+        festKey = key; fest = on; bits = []; mem = {};
+        const gone = balls.filter((b) => b.prop && !on.some((h) => h.props && h.props.includes(b.prop)));
+        for (const b of gone) { if (b === held) release(); for (const c of childrenOf(b)) c.parent = null; }
+        balls = balls.filter((b) => !gone.includes(b));
+      }
+    }
+    for (const h of fest) {
+      const m = (mem[h.id] ??= { next: clock + 0.4 }), much = ((W * H) / 34000) * (h.many || 1) * cfg.snowfall;
+      for (const [arts, up, target] of [[h.fall, 1, much], [h.rise, -1, much / 5]]) {
+        if (!arts) continue;
+        let n = 0;
+        for (const b of bits) if (b.h === h && b.up === up) n++;
+        for (; n < Math.round(target); n++) bits.push({ h, up, art: arts[n % arts.length], v: Math.floor(Math.random() * 60), x: floor.L + Math.random() * (W - floor.L), y: Math.random() * H, s: (up < 0 ? 17 : h.size) * (0.8 + Math.random() * 0.45), vy: (34 + Math.random() * 34) * up, p: Math.random() * 6.28, rest: 0 });
+      }
+      if (h.props && clock > m.next && balls.filter((b) => b.prop && h.props.includes(b.prop)).length < 5) {
+        const p = h.props[Math.floor(Math.random() * h.props.length)], b = newBall(floor.L + 40 + Math.random() * (W - floor.L - 80), -40);
+        b.prop = p; b.v = Math.floor(Math.random() * 60); b.r = p.r * (0.88 + Math.random() * 0.28); b.vx = (Math.random() - 0.5) * 130; b.a = (Math.random() - 0.5) * 0.5;
+        balls.push(b); m.next = clock + 1.6 + Math.random() * 3;
+      }
+    }
+    for (const b of bits) {
+      if (b.rest > 0) { b.rest -= dt; if (b.rest <= 0) { b.y = -20; b.x = floor.L + Math.random() * (W - floor.L); } continue; }
+      b.p += dt * 1.6; const y0 = b.y;
+      b.y += b.vy * dt; b.x += (Math.sin(b.p) * 26 + wind * 0.9) * dt;
+      const w = W - floor.L; if (b.x < floor.L - 20) b.x += w + 30; else if (b.x > W + 20) b.x -= w + 30;
+      if (b.up < 0) { if (b.y < -50) { b.y = H + 40; b.x = floor.L + Math.random() * w; } continue; }
+      const y = base(b.x);
+      if (b.y >= y - 2 && (y0 <= y || y > H - 60)) { b.y = y - 2; b.rest = 4 + Math.random() * 5; }
+    }
+    for (const q of puffs) { q.t += dt * 0.55; q.vx *= 1 - dt * 2.2; q.vy = q.vy * (1 - dt * 2.2) + 26 * dt; q.x += (q.vx + wind * 0.5) * dt; q.y += q.vy * dt; }
+    puffs = puffs.filter((q) => q.t < 1);
+  }
+  function drawFest(dt) {
+    if (!fest.length) return;
+    FourSeasons.scenes({ g, W, H, L: floor.L, box: boxTop, base, t: clock, dt, dark, wind, date: new Date(), calm: calm.matches, mem }, fest);
+    for (const b of bits) { g.globalAlpha = b.rest > 0 ? Math.min(1, b.rest) : 1; FourSeasons.art(g, b.art, b.v, b.x, b.y, b.s, b.up < 0 ? Math.sin(b.p) * 0.1 : Math.sin(b.p * 0.7) * 1.1 + (b.v - 30) * 0.03, b.art === 'letter' || b.up < 0 ? 1 : 0.65 + 0.35 * Math.abs(Math.cos(b.p)), dark); }
+    g.globalAlpha = 1;
+  }
+
   /* ---------- drawing ---------- */
   const gustX = [];
   // A pile of leaves: layers of stamped leaves, the top one growing in as the pile deepens.
@@ -397,7 +473,7 @@
     g.fillStyle = skin === 'autumn' ? 'rgba(55,18,0,.34)' : 'rgba(150,50,85,.24)'; g.fill('evenodd'); g.restore();
   }
 
-  function draw() {
+  function draw(dt) {
     const snow = dark ? '#efede6' : '#ffffff', line = dark ? 'rgba(0,0,0,.16)' : 'rgba(84,104,132,.5)', shade = dark ? 'rgba(96,104,122,.26)' : 'rgba(110,135,170,.24)';
     g.clearRect(0, 0, W, H);
     if (cfg.thunder) { g.fillStyle = dark ? 'rgba(0,0,8,.2)' : 'rgba(40,50,85,.13)'; g.fillRect(floor.L, 0, W, H); }
@@ -440,14 +516,16 @@
       g.fillStyle = snow; g.fill();
       if (!dark) { g.strokeStyle = line; g.lineWidth = 1; g.stroke(); }
     }
+    drawFest(dt);
     g.fillStyle = snow; g.strokeStyle = line; g.lineWidth = 1;
     for (const k of chunks) {
       if (k.leaf) { stamp(k.leaf, k.i, k.x, k.y, k.a, k.s, 0.4 + 0.6 * Math.abs(Math.cos(k.a * 1.4))); unstamp(); continue; }
       g.beginPath();
       k.p.forEach((p, i) => { const a = k.a + (i / k.p.length) * 6.28319; g.lineTo(k.x + Math.cos(a) * k.s * p, k.y + Math.sin(a) * k.s * p); });
-      g.closePath(); g.fill(); if (k.s > 3) g.stroke();
+      g.closePath(); g.fillStyle = k.col || snow; g.globalAlpha = k.rest === undefined ? 1 : Math.min(1, k.rest); g.fill(); if (k.s > 3) g.stroke(); g.globalAlpha = 1;
     }
     for (const b of balls) {
+      if (b.prop) { FourSeasons.art(g, b.prop.art, b.v, b.x, b.y, b.r, b.a, 1, dark); continue; }
       if (skin !== 'winter') { drawLeafBall(b); continue; }
       const n = b.bumps.length, amp = Math.min(3.5, b.r * 0.05), pts = [];
       for (let i = 0; i < n; i++) { const a = b.a + (i / n) * 6.28319, r = b.r + b.bumps[i] * amp; pts.push([b.x + Math.cos(a) * r, b.y + Math.sin(a) * r]); }
@@ -469,6 +547,8 @@
       }
       g.restore();
     }
+    for (const q of puffs) { g.globalAlpha = 0.34 * (1 - q.t); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.s * (1 + q.t * 3.4), 0, 6.29); g.fill(); }
+    g.globalAlpha = 1;
     if (drops.length) {
       g.strokeStyle = dark ? 'rgba(165,195,230,.6)' : 'rgba(60,95,150,.55)'; g.lineWidth = 1.2; g.lineCap = 'round';
       g.beginPath(); for (const p of drops) { g.moveTo(p.x, p.y); g.lineTo(p.x - wind * 0.022, p.y - p.v * 0.017); } g.stroke();
@@ -547,19 +627,19 @@
   /* ---------- running ---------- */
   const wanted = () => {
     const p = location.pathname;
-    return cfg.on && !document.hidden && (/^\/(new\/?)?$/.test(p) || (cfg.chats && /^\/chat\/[^/]+/.test(p)));
+    return cfg.on && !document.hidden && (site.fresh.test(p) || (cfg.chats && site.chat.test(p)));
   };
   function frame(now) {
     if (!running) return;
     if (!wanted()) return stop();
     if (now > scanAt || (box && !box.isConnected)) { scan(); scanAt = now + 500; }
     const r = box && box.getBoundingClientRect();
-    if (r && r.width) setGround(boxTop, r.left + 1, r.right - 1, r.top + 1); else boxTop.ok = false;
+    if (r && r.width) setGround(boxTop, r.left + inset, r.right - inset, r.top + 1); else boxTop.ok = false;
     setGround(floor, floor.nextL || 0, W, H);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now; acc += dt;
     while (acc >= STEP) { step(STEP); acc -= STEP; }
-    pickSeason(); crumbs(dt); weather(dt); draw();
+    pickSeason(); crumbs(dt); weather(dt); festivities(dt); draw(dt);
     requestAnimationFrame(frame);
   }
   function start() { running = true; (document.body || root).appendChild(canvas); resize(); last = performance.now(); acc = 0; requestAnimationFrame(frame); }
@@ -569,6 +649,7 @@
   chrome.storage.local.get(DEFAULTS, (v) => { cfg = { ...DEFAULTS, ...v }; });
   chrome.storage.onChanged.addListener((ch) => {
     for (const k in ch) if (k in cfg) cfg[k] = ch[k].newValue ?? DEFAULTS[k];
+    if (ch.holiday || ch.celebrate) festAt = 0;
     if (ch.clearedAt) crumbleAll();
   });
 })();
