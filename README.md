@@ -1,6 +1,6 @@
 # Four Seasons
 
-A small Chrome extension that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
+A small extension for Chrome and other Chromium-based browsers that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
 
 ![Snow, petals, fireflies and leaves on a test page](docs/screenshot.png)
 
@@ -29,10 +29,28 @@ It runs on `https://claude.ai/*`, plus any optional site you allow. It uses two 
 
 You don't have to take this on trust: the code is all here, unminified. Search it for `fetch` and you won't find a request.
 
+## Supported browsers
+
+Four Seasons is built for Chrome and works with Chromium-based browsers, which can load the same files:
+
+| Browser | Extensions page |
+| --- | --- |
+| Google Chrome | `chrome://extensions` |
+| Microsoft Edge | `edge://extensions` |
+| Brave | `brave://extensions` |
+| Opera and Opera GX | `opera://extensions` |
+| Vivaldi | `vivaldi://extensions` |
+| Arc | `arc://extensions` |
+| Chromium | `chrome://extensions` |
+
+It is tested in Chrome and Chromium. The others should work the same way, so please open an issue if one doesn't. You need a computer and a recent version of the browser, because phone browsers mostly can't load extensions this way.
+
+Firefox needs its own copy, see [below](#firefox). Safari is not supported.
+
 ## Install
 
-1. Download this repo (**Code > Download ZIP**) and unzip it somewhere permanent.
-2. Open `chrome://extensions` and turn on **Developer mode**.
+1. Download `four-seasons.zip` from the [latest release](https://github.com/kaiser-simo/four-seasons/releases/latest) and unzip it somewhere permanent.
+2. Open your browser's extensions page from the table above and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
 4. Reload claude.ai. If the site is showing its own snow as well, click the snowflake at the top right to turn that off.
 
