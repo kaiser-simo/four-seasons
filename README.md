@@ -1,8 +1,8 @@
-# Big Snowballs
+# Four Seasons
 
-A small Chrome extension that adds snow to claude.ai chats. Roll it into huge snowballs that never fall apart.
+A small Chrome extension that brings seasons and weather to claude.ai chats. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
 
-![Two stacked snowballs on a test page](docs/screenshot.png)
+![Snow, petals, fireflies and leaves on a test page](docs/screenshot.png)
 
 *Screenshot taken on a test page.*
 
@@ -11,15 +11,33 @@ A small Chrome extension that adds snow to claude.ai chats. Roll it into huge sn
 1. Download this repo (**Code > Download ZIP**) and unzip it somewhere permanent.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
-4. Reload claude.ai. If the site is showing its own snow, click the snowflake at the top right to turn that off.
+4. Reload claude.ai. If the site is showing its own snow as well, click the snowflake at the top right to turn that off.
 
 ## Play
 
-- **Roll:** press on the snow along the message box or the bottom of the page, and drag.
+- **Roll:** press on the pile along the message box or the bottom of the page, and drag.
 - **Throw:** let go mid-swing.
-- **Stack:** drop one snowball on top of another and it sticks.
+- **Stack:** drop one ball on top of another and it sticks.
+- **Smash:** double-click a ball to crumble it, or press **Alt+X** to crumble them all. You can change the shortcut at `chrome://extensions/shortcuts`.
 
-The toolbar icon opens settings for the biggest size, growth speed, snowfall, whether snow shows in all chats or only on the new chat page, and whether snowballs land on the message box. It also has a button to clear them all.
+## Seasons and weather
+
+Click the toolbar icon to choose.
+
+| Season | What you get |
+| --- | --- |
+| Winter | Snow |
+| Spring | Petals |
+| Summer | Fireflies that drift towards the mouse. Nothing piles up, so there is nothing to roll. |
+| Autumn | Leaves |
+
+**Auto** follows the calendar for the northern half of the world. If you live in the southern half, pick a season yourself.
+
+Rain, wind and thunder are separate switches that work in any season. Rain thins out snow. Wind gusts lift bits off the piles and push small balls around.
+
+**Flashing light:** thunder adds one soft flash per strike, at least five seconds apart. It is off by default, and the flash is skipped if your system is set to reduce motion.
+
+The same menu sets the biggest size, growth speed, how much falls, whether to show it in all chats, and whether balls land on the message box.
 
 ## Privacy
 
@@ -29,9 +47,9 @@ It runs only on `https://claude.ai/*` and asks for one permission, `storage`, fo
 
 ## How it works
 
-Everything is in `content.js`: a transparent canvas over the page, a height map for the settled snow, and simple circle physics. There are no dependencies and no build step. It contains no code from claude.ai.
+Nearly everything is in `content.js`: a transparent canvas over the page, height maps for the piles, and simple circle physics. `background.js` only handles the keyboard shortcut. There are no dependencies and no build step. It contains no code from claude.ai.
 
-If the snow lands in the wrong place after a site update, `findBox()` in `content.js` is the place to look.
+If things land in the wrong place after a site update, `findBox()` in `content.js` is the place to look.
 
 ## Disclaimer
 

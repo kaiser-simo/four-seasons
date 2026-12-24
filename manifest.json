@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Big Snowballs",
-  "version": "1.2.0",
-  "description": "Unofficial. Roll huge snowballs that never fall apart in your claude.ai chats.",
+  "name": "Four Seasons",
+  "version": "2.0.0",
+  "description": "Unofficial. Seasons and weather for your claude.ai chats: roll huge balls of snow, leaves or petals, then smash them.",
   "permissions": ["storage"],
   "icons": { "128": "icon128.png" },
-  "action": { "default_popup": "popup.html", "default_title": "Big Snowballs" },
+  "action": { "default_popup": "popup.html", "default_title": "Four Seasons" },
+  "background": { "service_worker": "background.js" },
+  "commands": {
+    "crumble-all": { "suggested_key": { "default": "Alt+X" }, "description": "Crumble all balls" }
+  },
   "content_scripts": [
     { "matches": ["https://claude.ai/*"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" }
   ]
