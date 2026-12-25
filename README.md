@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" alt="" width="96">
+
 # Four Seasons
 
 A small extension for Chrome and other Chromium-based browsers that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
