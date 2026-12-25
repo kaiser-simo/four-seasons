@@ -48,7 +48,7 @@ Four Seasons is built for Chrome and works with Chromium-based browsers, which c
 
 It is tested in Chrome and Chromium. The others should work the same way, so please open an issue if one doesn't. You need a computer and a recent version of the browser, because phone browsers mostly can't load extensions this way.
 
-Firefox needs its own copy, see [below](#firefox). Safari is not supported.
+Firefox has its own file, see [below](#firefox). Safari is not supported.
 
 ## Install
 
@@ -59,7 +59,15 @@ Firefox needs its own copy, see [below](#firefox). Safari is not supported.
 
 ### Firefox
 
-Firefox needs a slightly different manifest. Run `node scripts/build-firefox.mjs` to make a `four-seasons-firefox` folder next to this one. Then open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the `manifest.json` in that folder. Firefox removes temporary add-ons when it closes. The Firefox copy passes Mozilla's checker but has not been tried much yet.
+You need Firefox 142 or newer on a computer.
+
+1. Download `four-seasons-firefox.xpi` from the [latest release](https://github.com/kaiser-simo/four-seasons/releases/latest).
+2. Open `about:addons`, click the gear and choose **Install Add-on From File**. Pick the file and click **Add**.
+3. Reload claude.ai.
+
+The file is signed by Mozilla, so it stays installed. It does not update by itself: to update, install the file from a newer release the same way.
+
+To try your own changes, run `node scripts/build-firefox.mjs`. It makes a `four-seasons-firefox` folder next to this one, which you can load from `about:debugging#/runtime/this-firefox` until Firefox closes.
 
 ## Play
 
