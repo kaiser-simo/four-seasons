@@ -8,6 +8,8 @@ A small extension for Chrome and other Chromium-based browsers that brings seaso
 
 *Screenshots taken on a test page.*
 
+Made by **Simeon Momkov** · [LinkedIn](https://www.linkedin.com/in/simeon-momkov-55a284263/) · [GitHub](https://github.com/kaiser-simo)
+
 ## Privacy
 
 **It does not read your chats or what you type, and it sends nothing anywhere.**

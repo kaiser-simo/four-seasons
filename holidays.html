@@ -10,6 +10,7 @@ label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; b
 label:has(:checked) { border-color: var(--acc) } input { accent-color: var(--acc); margin: 4px 0 0 } small { display: block; color: var(--mut) }
 button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; margin-right: 6px; cursor: pointer }
 .note { padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px } .note b { color: var(--fg) } .next { margin-top: 40px } #saved { color: var(--mut) }
+a { color: var(--acc) } .by { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line) }
 </style>
 <main>
 <h1>Where should it run?</h1>
@@ -20,6 +21,7 @@ button { font: inherit; color: inherit; background: none; border: 1px solid var(
 <p>The ones you tick appear by themselves on their dates, on top of the season. You can come back here from the extension's menu, where you can also show any holiday right now.</p>
 <button id="all">Tick all</button><button id="none">Clear</button><span id="saved" role="status"></span>
 <div id="list"></div>
+<p class="by">Four Seasons is made by Simeon Momkov · <a href="https://www.linkedin.com/in/simeon-momkov-55a284263/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/kaiser-simo/four-seasons" target="_blank" rel="noopener">GitHub</a></p>
 </main>
 <script src="sites.js"></script>
 <script src="holidays.js"></script>
