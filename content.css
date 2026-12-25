@@ -1,3 +1,0 @@
-#four-seasons { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2147483000; }
-html.bs-grab, html.bs-grab * { cursor: grab !important; }
-html.bs-hold, html.bs-hold * { cursor: grabbing !important; user-select: none !important; }

@@ -1,0 +1,19 @@
+#four-seasons {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483000;
+}
+
+html.four-seasons-can-grab,
+html.four-seasons-can-grab * {
+  cursor: grab !important;
+}
+
+html.four-seasons-holding,
+html.four-seasons-holding * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}

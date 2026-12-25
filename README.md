@@ -58,7 +58,7 @@ Firefox needs its own copy, see [below](#firefox). Safari is not supported.
 
 ### Firefox
 
-Firefox needs a slightly different manifest. Run `node build-firefox.mjs` to make a `four-seasons-firefox` folder next to this one. Then open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the `manifest.json` in that folder. Firefox removes temporary add-ons when it closes. The Firefox copy passes Mozilla's checker but has not been tried much yet.
+Firefox needs a slightly different manifest. Run `node scripts/build-firefox.mjs` to make a `four-seasons-firefox` folder next to this one. Then open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the `manifest.json` in that folder. Firefox removes temporary add-ons when it closes. The Firefox copy passes Mozilla's checker but has not been tried much yet.
 
 ## Play
 
@@ -109,9 +109,24 @@ The same menu sets the biggest size, growth speed, how much falls, whether to sh
 
 ## How it works
 
-Nearly everything is in `content.js`: a transparent canvas over the page, height maps for the piles, and simple circle physics. `holidays.js` has the holiday dates and drawings, and `sites.js` lists the supported sites. `background.js` handles the keyboard shortcut and opens the holiday page once. There are no dependencies and no build step. It contains no code from any of these sites.
+It draws on a transparent canvas over the page. The piles are lists of heights, and the balls use simple circle physics. There are no dependencies and no build step, and it contains no code from any of these sites.
 
-If things land in the wrong place after a site update, `findBox()` in `content.js` is the place to look.
+| Where | What |
+| --- | --- |
+| `manifest.json` | Tells the browser what to load, and in which order |
+| `src/page/` | Runs on the chat page: piles, balls, weather and mouse. `main.js` starts it and runs every frame |
+| `src/page/draw/` | Everything that is drawn, including the holiday pictures and scenes |
+| `src/holidays/` | The list of holidays and how their dates are worked out |
+| `src/popup/` | The toolbar menu |
+| `src/setup/` | The page for choosing sites and holidays |
+| `src/shared/` | Settings, supported sites and colors |
+| `src/background.js` | The keyboard shortcut, the optional sites, and opening the setup page once |
+| `scripts/` | Makes the Firefox copy |
+| `tests/` | Checks the holiday dates, run with `node --test` |
+
+The files share one global object, `FourSeasons`, and each adds its own part to it. A new file for the chat page has to be added to the list in `manifest.json`, after the files it uses.
+
+If things land in the wrong place after a site update, `findMessageBox()` in `src/page/layout.js` is the place to look.
 
 ## Disclaimer
 

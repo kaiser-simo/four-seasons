@@ -1,0 +1,91 @@
+body {
+  padding: 40px 20px;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 760px;
+  margin: auto;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.next-question {
+  margin-top: 40px;
+}
+
+h2 {
+  margin: 26px 0 8px;
+  font-size: 15px;
+}
+
+p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+.note {
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.note b {
+  color: var(--text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+label:has(:checked) {
+  border-color: var(--accent);
+}
+
+input {
+  margin: 4px 0 0;
+}
+
+small {
+  display: block;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+button {
+  padding: 7px 14px;
+}
+
+#saved-message {
+  color: var(--muted);
+}
+
+.credits {
+  margin: 40px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
