@@ -21,6 +21,7 @@ Browsers show that same warning for any extension that draws on a page, whatever
 What Four Seasons looks at on the page:
 
 - where the message box and sidebar are, and how rounded the box is
+- where the lines of text are, so things can pass behind them (only their position, never the words)
 - whether the page is light or dark
 - the page address, to tell a chat from a settings page
 - where your mouse is, so you can grab things
@@ -105,7 +106,7 @@ Dates are worked out in your browser. Eid uses the calculated Umm al-Qura calend
 
 Spotted a wrong date, or something drawn in a way that does not sit right? Please open an issue.
 
-The same menu sets the biggest size, growth speed, how much falls, whether to show it in all chats, and whether balls land on the message box.
+The same menu sets the biggest size, growth speed, how much falls, and whether to show it in all chats.
 
 ## How it works
 

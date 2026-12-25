@@ -155,7 +155,7 @@ FourSeasons.crumbs = (() => {
   function findLanding(crumb, previousY) {
     for (const ground of grounds) {
       if (!ground.isReady || crumb.x < ground.left || crumb.x > ground.right) continue;
-      if (ground === boxTop && (!state.settings.solid || previousY > ground.top)) continue;
+      if (ground === boxTop && previousY > ground.top) continue;
       const surfaceY = ground.top - heightAt(ground, crumb.x);
       if (crumb.y + crumb.size * 0.4 >= surfaceY) return { ground, surfaceY };
     }

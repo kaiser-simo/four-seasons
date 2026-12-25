@@ -39,6 +39,10 @@ globalThis.FourSeasons ??= {};
     // how far the pile stays away from the ends of the message box
     messageBoxInset: 1,
     sidebarRight: 0,
+    // text to keep clear, see findNearbyText in layout.js
+    nearbyText: [],
+    // what can hide that text, see findCovers
+    covers: [],
     nextScanAt: 0,
 
     // where things settle: the top of the message box and the bottom of the page

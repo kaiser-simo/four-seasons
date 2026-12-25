@@ -1,19 +1,29 @@
 'use strict';
 globalThis.FourSeasons ??= {};
 
-// draws one frame, from the back to the front
+// draws one frame, mostly from the back to the front
 (() => {
   const { state, ctx } = FourSeasons;
   const { TAU, steadyRandom, pick } = FourSeasons.math;
   const { CELL_WIDTH, grounds } = FourSeasons.ground;
-  const { openWidth, resetTransform } = FourSeasons.layout;
+  const { cornerRadius, openWidth, resetTransform, findTextLines } = FourSeasons.layout;
   const { LIGHTNING_SECONDS } = FourSeasons.weather;
   const { fillEllipse, fillRect, strokeLine, strokeShape } = FourSeasons.brushes;
   const { stampLeaf, drawLeafPile, drawLeafBall, ballShade } = FourSeasons.leaves;
   const { drawPicture } = FourSeasons.pictures;
-  const { floor } = state;
+  const { boxTop, floor } = state;
 
   const SCENES = { ...FourSeasons.holidayScenes, ...FourSeasons.bulgarianScenes };
+  // these have something standing on or hanging from the message box, all others go behind it
+  const SCENES_ON_MESSAGE_BOX = [
+    'stringLights',
+    'menorah',
+    'sederTable',
+    'haftSin',
+    'diyas',
+    'papelPicado',
+    'shoeWithCarrot',
+  ];
 
   const DARK_COLORS = {
     snow: '#efede6',
@@ -48,12 +58,60 @@ globalThis.FourSeasons ??= {};
   // how far each streak has travelled
   const streakPositions = [];
 
+  // goes underneath what is already there, so the text doesn't get lighter patches around it
   function drawThunderSky(colors) {
-    if (state.settings.thunder) fillRect(colors.thunderSky, floor.left, 0, state.width, state.height);
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
     if (state.flash > 0) {
       const alpha = (state.flash ** 2 * colors.flashStrength).toFixed(3);
       fillRect(`rgba(${colors.flash},${alpha})`, floor.left, 0, state.width, state.height);
     }
+    if (state.settings.thunder) fillRect(colors.thunderSky, floor.left, 0, state.width, state.height);
+    ctx.restore();
+  }
+
+  // makes everything drawn so far look like it is behind the text
+  function eraseBehindText() {
+    // [margin, opacity] from the outside in, for a soft edge
+    const LAYERS = [
+      [6, 0.35],
+      [3, 0.6],
+      [0, 1],
+    ];
+    const lines = findTextLines();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
+    for (const [margin, opacity] of LAYERS) {
+      ctx.globalAlpha = opacity;
+      ctx.beginPath();
+      for (const { left, top, width, height } of lines) {
+        ctx.roundRect(left - margin, top - margin, width + margin * 2, height + margin * 2, margin + 2);
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // leaves the message box clear, so nothing moves through it while you type
+  function drawBehindMessageBox(draw) {
+    ctx.save();
+    const box = state.messageBox?.getBoundingClientRect();
+    if (box?.width) {
+      ctx.beginPath();
+      ctx.rect(0, 0, state.width, state.height);
+      ctx.roundRect(box.left, box.top, box.width, box.height, cornerRadius(state.messageBox) || 0);
+      ctx.clip('evenodd');
+    }
+    draw();
+    ctx.restore();
+  }
+
+  // things above the message box may land on it, so they stay in front, the rest pass behind it
+  function drawAroundMessageBox(things, drawThing) {
+    const canLand = (thing) => !thing.isRising && thing.y <= boxTop.top;
+    drawBehindMessageBox(() => things.filter((thing) => !canLand(thing)).forEach(drawThing));
+    things.filter(canLand).forEach(drawThing);
   }
 
   function drawLightning(colors) {
@@ -153,24 +211,26 @@ globalThis.FourSeasons ??= {};
   function drawScenes(dt) {
     state.holidays.forEach((holiday, slot) => {
       for (const name of holiday.scenes ?? []) {
+        const drawScene = () => {
+          ctx.lineCap = 'round';
+          SCENES[name](slot, dt);
+        };
         ctx.save();
-        ctx.lineCap = 'round';
-        SCENES[name](slot, dt);
+        if (SCENES_ON_MESSAGE_BOX.includes(name)) drawScene();
+        else drawBehindMessageBox(drawScene);
         ctx.restore();
       }
     });
   }
 
-  function drawHolidayPictures() {
-    for (const { picture, variant, x, y, size, phase, isRising, restsFor } of state.holidayPictures) {
-      // resting pictures fade out in their last second
-      ctx.globalAlpha = restsFor > 0 ? Math.min(1, restsFor) : 1;
-      // rising ones and letters are always seen from the front, the rest tumble
-      const angle = isRising ? Math.sin(phase) * 0.1 : Math.sin(phase * 0.7) * 1.1 + (variant - 30) * 0.03;
-      const facesFront = isRising || picture === 'cyrillicLetter';
-      const flatten = facesFront ? 1 : 0.65 + 0.35 * Math.abs(Math.cos(phase));
-      drawPicture(picture, variant, x, y, size, angle, flatten);
-    }
+  function drawHolidayPicture({ picture, variant, x, y, size, phase, isRising, restsFor }) {
+    // resting pictures fade out in their last second
+    ctx.globalAlpha = restsFor > 0 ? Math.min(1, restsFor) : 1;
+    // rising ones and letters are always seen from the front, the rest tumble
+    const angle = isRising ? Math.sin(phase) * 0.1 : Math.sin(phase * 0.7) * 1.1 + (variant - 30) * 0.03;
+    const facesFront = isRising || picture === 'cyrillicLetter';
+    const flatten = facesFront ? 1 : 0.65 + 0.35 * Math.abs(Math.cos(phase));
+    drawPicture(picture, variant, x, y, size, angle, flatten);
     ctx.globalAlpha = 1;
   }
 
@@ -308,17 +368,23 @@ globalThis.FourSeasons ??= {};
   FourSeasons.drawPage = (dt) => {
     const colors = state.isDark ? DARK_COLORS : LIGHT_COLORS;
     ctx.clearRect(0, 0, state.width, state.height);
-    drawThunderSky(colors);
-    drawLightning(colors);
-    drawWind(colors);
-    drawFireflies(colors);
-    drawFlakes(colors);
+    drawBehindMessageBox(() => {
+      drawLightning(colors);
+      drawWind(colors);
+      drawFireflies(colors);
+      drawFlakes(colors);
+    });
     drawPiles(colors);
     drawScenes(dt);
-    drawHolidayPictures();
-    for (const crumb of state.crumbs) drawCrumb(crumb, colors);
+    drawAroundMessageBox(state.holidayPictures, drawHolidayPicture);
+    drawAroundMessageBox(state.crumbs, (crumb) => drawCrumb(crumb, colors));
+    drawBehindMessageBox(() => {
+      drawPowderClouds();
+      drawRain(colors);
+    });
+    eraseBehindText();
+    drawBehindMessageBox(() => drawThunderSky(colors));
+    // balls stay in front, a ball with gaps in it would look broken
     for (const ball of state.balls) drawBall(ball, colors);
-    drawPowderClouds();
-    drawRain(colors);
   };
 })();

@@ -8,7 +8,6 @@ FourSeasons.DEFAULT_SETTINGS = {
   maxR: 220,
   growth: 4,
   snowfall: 1,
-  solid: true,
   chats: true,
   season: 'auto',
   rain: false,

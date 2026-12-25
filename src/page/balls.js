@@ -64,14 +64,14 @@ FourSeasons.balls = (() => {
   const reachInPile = (ball, ground) =>
     Math.max(5, Math.sqrt(2 * ball.radius * Math.max(1, heightAt(ground, ball.x))));
 
-  // gathers from the message box without being held up by it
+  // a held ball gathers from the message box without being held up by it
   function brushMessageBox(ball, movedX) {
     const distanceY = Math.abs(ball.y - boxTop.top);
     const isBeside = ball.x > boxTop.left - ball.radius && ball.x < boxTop.right + ball.radius;
     if (distanceY >= ball.radius + 2 || !isBeside) return;
     const reach = Math.sqrt(Math.max(0, ball.radius ** 2 - distanceY ** 2));
     gather(ball, boxTop, movedX, Math.max(5, reach));
-    if (ball === state.heldBall) ball.ground = boxTop;
+    ball.ground = boxTop;
   }
 
   // the ball can also touch a corner of the box, so it is pushed away from the nearest point
@@ -123,11 +123,11 @@ FourSeasons.balls = (() => {
   }
 
   // the floor always holds a ball up
-  // the message box only does if that setting is on, and never while the ball is held
+  // the message box does too, but not while the ball is held
   function touchGround(ball, movedX) {
     ball.ground = null;
     if (boxTop.isReady) {
-      if (ball === state.heldBall || !state.settings.solid) brushMessageBox(ball, movedX);
+      if (ball === state.heldBall) brushMessageBox(ball, movedX);
       else if (ball.y <= boxTop.top) landOnMessageBox(ball, movedX);
     }
     if (floor.isReady) landOnFloor(ball, movedX);

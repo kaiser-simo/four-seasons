@@ -78,11 +78,98 @@ FourSeasons.layout = (() => {
     return Math.max(1, curve * 0.55 - 8);
   }
 
+  // the closest element around the text that cuts off what sticks out, like a code block
+  function findClipper(element) {
+    while (element && element !== document.body) {
+      if (getComputedStyle(element).overflow !== 'visible') return element;
+      element = element.parentElement;
+    }
+    return null;
+  }
+
+  // text on the screen or at most one screen away, so a long chat stays fast
+  function findNearbyText() {
+    const { FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP, SHOW_ELEMENT, SHOW_TEXT } = NodeFilter;
+    const visibility = { opacityProperty: true, visibilityProperty: true };
+    const walker = document.createTreeWalker(document.body, SHOW_ELEMENT | SHOW_TEXT, (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.parentElement.checkVisibility(visibility) ? FILTER_ACCEPT : FILTER_SKIP;
+      }
+      const { top, bottom, height } = node.getBoundingClientRect();
+      const isFarAway = height > 0 && (bottom < -state.height || top > state.height * 2);
+      return isFarAway ? FILTER_REJECT : FILTER_SKIP;
+    });
+
+    const texts = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      texts.push({ node, clipper: findClipper(node.parentElement) });
+    }
+    return texts;
+  }
+
+  function hasBackground(element) {
+    const { backgroundColor, backgroundImage } = getComputedStyle(element);
+    return backgroundImage !== 'none' || !/^transparent$|[,/] ?0\)$/.test(backgroundColor);
+  }
+
+  // solid things that text can scroll underneath, like the message box or a bar at the top
+  // looks in only a few places, because asking what is on top is slow in a long chat
+  function findCovers() {
+    const box = state.messageBox?.getBoundingClientRect();
+    const x = box?.width ? (box.left + box.right) / 2 : (state.sidebarRight + state.width) / 2;
+    const covers = new Set();
+    for (const y of [20, state.height / 2, box?.top + 12, state.height - 8]) {
+      let element = Number.isFinite(y) ? document.elementFromPoint(x, y) : null;
+      while (element && element !== document.body) {
+        if (hasBackground(element)) covers.add(element);
+        element = element.parentElement;
+      }
+    }
+    return [...covers];
+  }
+
+  // the boxes around the lines of text you can see
+  // only asks where text is, never what it says
+  function findTextLines() {
+    const lines = [];
+    const range = document.createRange();
+    const covers = state.covers.map((element) => ({ element, rect: element.getBoundingClientRect() }));
+    const isCovered = (node, x, y) =>
+      covers.some(({ element, rect }) => {
+        const isInside = x > rect.left && x < rect.right && y > rect.top && y < rect.bottom;
+        return isInside && !element.contains(node);
+      });
+
+    // many texts share a clipper, so each one is measured only once
+    const clips = new Map([[null, new DOMRect(0, 0, state.width, state.height)]]);
+    for (const { node, clipper } of state.nearbyText) {
+      if (!node.isConnected) continue;
+      if (!clips.has(clipper)) clips.set(clipper, clipper.getBoundingClientRect());
+      const clip = clips.get(clipper);
+      if (clip.bottom < 0 || clip.top > state.height) continue;
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        const left = Math.max(rect.left, clip.left, state.sidebarRight);
+        const right = Math.min(rect.right, clip.right, state.width);
+        const top = Math.max(rect.top, clip.top, 0);
+        const bottom = Math.min(rect.bottom, clip.bottom, state.height);
+        // text meant only for screen readers is squeezed into a single pixel
+        if (right - left < 2 || bottom - top < 2) continue;
+        if (isCovered(node, (left + right) / 2, (top + bottom) / 2)) continue;
+        lines.push({ left, top, width: right - left, height: bottom - top });
+      }
+    }
+    return lines;
+  }
+
   function scanPage() {
     state.messageBox = findMessageBox();
     state.isDark = isPageDark();
     state.sidebarRight = findSidebarRight();
     state.messageBoxInset = findMessageBoxInset(state.messageBox);
+    state.nearbyText = findNearbyText();
+    state.covers = findCovers();
   }
 
   // undoes any moving, turning or scaling
@@ -113,5 +200,14 @@ FourSeasons.layout = (() => {
     else if (thing.x > state.width + margin) thing.x -= jump;
   }
 
-  return { scanPage, resetTransform, resizeCanvas, openWidth, randomX, wrapAcross };
+  return {
+    cornerRadius,
+    scanPage,
+    findTextLines,
+    resetTransform,
+    resizeCanvas,
+    openWidth,
+    randomX,
+    wrapAcross,
+  };
 })();

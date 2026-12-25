@@ -4,7 +4,7 @@
 (() => {
   const { DEFAULT_SETTINGS, holidayGroups } = FourSeasons;
 
-  const CHECKBOXES = ['on', 'chats', 'solid', 'rain', 'wind', 'thunder'];
+  const CHECKBOXES = ['on', 'chats', 'rain', 'wind', 'thunder'];
   const SELECTS = ['season', 'holiday'];
   // what to show next to each slider
   const SLIDER_LABELS = {
