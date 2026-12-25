@@ -34,6 +34,9 @@ const EXPECTED = [
   ['hanukkah', '2026-12-04', '2026-12-11'],
   ['passover', '2026-04-01', '2026-04-09'],
   ['lunar', '2026-02-16', '2026-02-23'],
+  // the browser is a day late in 2027 and a day early in 2030, see LUNAR_NEW_YEAR_CORRECTIONS
+  ['lunar', '2027-02-05', '2027-02-12'],
+  ['lunar', '2030-02-02', '2030-02-09'],
   ['midautumn', '2026-09-24', '2026-09-26'],
   ['nowruz', '2026-03-20', '2026-03-24'],
   ['eid', '2026-03-20', '2026-03-22'],

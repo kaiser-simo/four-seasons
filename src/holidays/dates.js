@@ -134,6 +134,13 @@ FourSeasons.dates = (() => {
     2035: [10, 30],
   };
 
+  // [month, day] for the years where the browser's chinese calendar is a day off
+  // the new moon falls within minutes of midnight in beijing then
+  const LUNAR_NEW_YEAR_CORRECTIONS = {
+    2027: [2, 6],
+    2030: [2, 3],
+  };
+
   return {
     atNoon,
     addDays,
@@ -150,5 +157,6 @@ FourSeasons.dates = (() => {
     hanukkahNight,
     HOLI,
     DIWALI,
+    LUNAR_NEW_YEAR_CORRECTIONS,
   };
 })();

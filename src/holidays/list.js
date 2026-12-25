@@ -20,6 +20,7 @@ globalThis.FourSeasons ??= {};
     hanukkahNight,
     HOLI,
     DIWALI,
+    LUNAR_NEW_YEAR_CORRECTIONS,
   } = FourSeasons.dates;
 
   const MAX_AT_ONCE = 3;
@@ -29,7 +30,10 @@ globalThis.FourSeasons ??= {};
   const around = (dateInYear, from, to) => (date) =>
     isWithinDays(date, dateInYear(date.getFullYear()), from, to);
 
+  // from the day before until the seventh day
+  const isCorrectedLunarNewYear = fromTable(LUNAR_NEW_YEAR_CORRECTIONS, -1, 6);
   function isLunarNewYear(date) {
+    if (date.getFullYear() in LUNAR_NEW_YEAR_CORRECTIONS) return isCorrectedLunarNewYear(date);
     const { month, day } = inCalendar('chinese', date);
     return (month === '1' && day <= 7) || isNewYearsEve('chinese', date);
   }
