@@ -382,7 +382,8 @@ globalThis.FourSeasons ??= {};
       drawPowderClouds();
       drawRain(colors);
     });
-    eraseBehindText();
+    // not inside the box, or a chat scrolled halfway under it wipes out the lights that hang there
+    drawBehindMessageBox(eraseBehindText);
     drawBehindMessageBox(() => drawThunderSky(colors));
     // balls stay in front, a ball with gaps in it would look broken
     for (const ball of state.balls) drawBall(ball, colors);

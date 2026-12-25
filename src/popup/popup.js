@@ -57,7 +57,8 @@
     for (const key in SLIDER_LABELS) connectSlider(key, settings[key]);
   });
 
-  chrome.commands.getAll((commands) => {
+  // firefox on android has no keyboard shortcuts
+  chrome.commands?.getAll((commands) => {
     const shortcut = commands.find((command) => command.name === 'crumble-all')?.shortcut;
     byId('shortcut').textContent = shortcut
       ? `Shortcut: ${shortcut}. `

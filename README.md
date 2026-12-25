@@ -22,7 +22,7 @@ What Four Seasons looks at on the page:
 
 - where the message box and sidebar are, and how rounded the box is
 - where the lines of text are, so things can pass behind them (only their position, never the words)
-- whether the page is light or dark
+- whether the page is light or dark, and whether settings or another window is open on top of it
 - the page address, to tell a chat from a settings page
 - where your mouse is, so you can grab things
 

@@ -5,7 +5,7 @@
 (() => {
   const { state, canvas, DEFAULT_SETTINGS, sites, drawPage } = FourSeasons;
   const { grounds, placeGround } = FourSeasons.ground;
-  const { scanPage, resizeCanvas } = FourSeasons.layout;
+  const { isDialogOpen, scanPage, resizeCanvas } = FourSeasons.layout;
   const { moveBalls } = FourSeasons.balls;
   const { crumbleAll, updateCrumbs } = FourSeasons.crumbs;
   const { listenForPointer, release } = FourSeasons.pointer;
@@ -28,7 +28,7 @@
   function shouldRun() {
     const path = location.pathname;
     const isWantedPage = site.newChatPath.test(path) || (state.settings.chats && site.chatPath.test(path));
-    return state.settings.on && !document.hidden && isWantedPage;
+    return state.settings.on && !document.hidden && isWantedPage && !isDialogOpen();
   }
 
   // follows the page every frame, because the message box moves and grows as you type

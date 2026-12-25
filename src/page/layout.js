@@ -29,13 +29,35 @@ FourSeasons.layout = (() => {
   function findMessageBox() {
     const input = findMessageInput();
     let element = input;
+    // claude's box is this low in a chat, but a taller one around it is a better match
+    let lowBox = null;
     for (let depth = 0; element && element !== document.body && depth < 12; depth++) {
       const rect = element.getBoundingClientRect();
-      const isBoxSized = rect.width > 260 && rect.height > 50 && rect.height < state.height * 0.8;
-      if (isBoxSized && cornerRadius(element) >= 10) return element;
+      const isBoxSized = rect.width > 260 && rect.height > 30 && rect.height < state.height * 0.8;
+      if (isBoxSized && cornerRadius(element) >= 10) {
+        if (rect.height > 50) return element;
+        lowBox ??= element;
+      }
       element = element.parentElement;
     }
-    return input;
+    return lowBox ?? input;
+  }
+
+  // settings and other windows that open on top of the page
+  function isDialogOpen() {
+    if (/^#settings\b/.test(location.hash)) return true;
+    const dialogs = document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]');
+    return [...dialogs].some((dialog) => {
+      const { left, right, top, bottom, width } = dialog.getBoundingClientRect();
+      const x = innerWidth / 2;
+      const y = innerHeight / 2;
+      const coversMiddle = left < x && right > x && top < y && bottom > y;
+      // small menus use the same role, those can stay
+      const isBig = width >= Math.min(400, innerWidth * 0.8);
+      return (
+        coversMiddle && isBig && dialog.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      );
+    });
   }
 
   function isPageDark() {
@@ -202,6 +224,7 @@ FourSeasons.layout = (() => {
 
   return {
     cornerRadius,
+    isDialogOpen,
     scanPage,
     findTextLines,
     resetTransform,

@@ -4,7 +4,7 @@
   --card: #fff;
   --text: #1f1e1d;
   --muted: #6b6963;
-  --accent: #c6613f;
+  --accent: #b0502f;
   --border: #dedcd1;
 }
 
@@ -14,6 +14,7 @@
     --card: #292826;
     --text: #f0eee6;
     --muted: #a3a097;
+    --accent: #d97757;
     --border: #3d3c38;
   }
 }

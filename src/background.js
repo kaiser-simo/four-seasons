@@ -4,7 +4,8 @@
 if (typeof importScripts === 'function') importScripts('/src/shared/sites.js');
 
 // the page watches clearedAt and crumbles its balls when it changes
-chrome.commands.onCommand.addListener((command) => {
+// firefox on android has no keyboard shortcuts
+chrome.commands?.onCommand.addListener((command) => {
   if (command === 'crumble-all') chrome.storage.local.set({ clearedAt: Date.now() });
 });
 
