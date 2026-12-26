@@ -4,7 +4,9 @@
 
 A small extension for Chrome and other Chromium-based browsers that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
 
-**[Get it from the Chrome Web Store](https://chromewebstore.google.com/detail/four-seasons/adfoljlcchdiekakaoclkobnbmkjlebc)** · Firefox add-on coming soon
+**[Get it from the Chrome Web Store](https://chromewebstore.google.com/detail/four-seasons/adfoljlcchdiekakaoclkobnbmkjlebc)**
+
+**Firefox add-on: coming soon**
 
 ![Snow, petals, fireflies and leaves on a test page](docs/screenshot.png)
 
