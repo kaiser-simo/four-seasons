@@ -4,6 +4,8 @@
 
 A small extension for Chrome and other Chromium-based browsers that brings seasons, weather and holidays to claude.ai, and to other AI chats if you allow it. Roll up huge balls of snow, leaves or petals that hold together until you smash them.
 
+**[Get it from the Chrome Web Store](https://chromewebstore.google.com/detail/four-seasons/adfoljlcchdiekakaoclkobnbmkjlebc)**
+
 ![Snow, petals, fireflies and leaves on a test page](docs/screenshot.png)
 
 ![Fire-dancers, kukeri, a menorah and papel picado on a test page](docs/holidays.png)
@@ -36,7 +38,7 @@ You don't have to take this on trust: the code is all here, unminified. Search i
 
 ## Supported browsers
 
-Four Seasons is built for Chrome and works with Chromium-based browsers, which can load the same files:
+Four Seasons is built for Chrome and works with Chromium-based browsers, which can use the same extension:
 
 | Browser | Extensions page |
 | --- | --- |
@@ -48,16 +50,25 @@ Four Seasons is built for Chrome and works with Chromium-based browsers, which c
 | Arc | `arc://extensions` |
 | Chromium | `chrome://extensions` |
 
-It is tested in Chrome and Chromium. The others should work the same way, so please open an issue if one doesn't. You need a computer and a recent version of the browser, because phone browsers mostly can't load extensions this way.
+It is tested in Chrome and Chromium. The others should work the same way, so please open an issue if one doesn't. You need a computer and a recent version of the browser, because most phone browsers can't use it.
 
 Firefox has its own file, see [below](#firefox). Safari is not supported.
 
 ## Install
 
+1. Open [Four Seasons in the Chrome Web Store](https://chromewebstore.google.com/detail/four-seasons/adfoljlcchdiekakaoclkobnbmkjlebc) and click **Add to Chrome**. Other Chromium-based browsers can install it from there too, though some ask you to allow Chrome Web Store extensions first.
+2. Reload claude.ai. If the site is showing its own snow as well, click the snowflake at the top right to turn that off.
+
+It updates by itself. If you loaded an older copy by hand, remove that one, or you will see everything twice.
+
+### Without the store
+
 1. Download `four-seasons.zip` from the [latest release](https://github.com/kaiser-simo/four-seasons/releases/latest) and unzip it somewhere permanent.
 2. Open your browser's extensions page from the table above and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
-4. Reload claude.ai. If the site is showing its own snow as well, click the snowflake at the top right to turn that off.
+4. Reload claude.ai.
+
+This copy does not update by itself.
 
 ### Firefox
 
