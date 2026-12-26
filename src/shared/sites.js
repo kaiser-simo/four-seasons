@@ -9,8 +9,8 @@ FourSeasons.sites = [
     name: 'Claude',
     hosts: ['claude.ai'],
     alwaysOn: true,
-    newChatPath: /^\/(new\/?)?$/,
-    chatPath: /^\/chat\/[^/]+/,
+    newChatPath: /^\/((new|code)\/?)?$/,
+    chatPath: /^\/(chat\/|code\/session_)[^/]+/,
   },
   {
     id: 'chatgpt',

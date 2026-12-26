@@ -108,7 +108,7 @@ Rain, wind and thunder are separate switches that work in any season. Rain thins
 
 ## Other sites
 
-It always runs on claude.ai. ChatGPT, Gemini, DeepSeek and Microsoft Copilot are optional: open the toolbar menu, click **Choose holidays and sites**, and tick the ones you want. Your browser asks you before each one, and unticking a site takes the permission away again.
+It always runs on claude.ai, including Claude Code. ChatGPT, Gemini, DeepSeek and Microsoft Copilot are optional: open the toolbar menu, click **Choose holidays and sites**, and tick the ones you want. Your browser asks you before each one, and unticking a site takes the permission away again.
 
 If something sits in the wrong place on any site, please open an issue.
 
