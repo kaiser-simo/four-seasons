@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Four Seasons",
-  "version": "3.2.5",
+  "version": "3.3.0",
   "description": "Unofficial. Seasons, weather and holidays for claude.ai and other AI chats. Roll giant balls of snow or leaves, then smash them.",
   "homepage_url": "https://github.com/kaiser-simo/four-seasons",
   "permissions": ["storage", "scripting"],
@@ -43,6 +43,7 @@
         "src/page/holiday-things.js",
         "src/page/draw/brushes.js",
         "src/page/draw/leaves.js",
+        "src/page/draw/snowman.js",
         "src/page/draw/holiday-pictures.js",
         "src/page/draw/scene-helpers.js",
         "src/page/draw/holiday-scenes.js",

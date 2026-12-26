@@ -11,6 +11,8 @@ globalThis.FourSeasons ??= {};
   const { fillEllipse, fillRect, strokeLine, strokeShape } = FourSeasons.brushes;
   const { stampLeaf, drawLeafPile, drawLeafBall, ballShade } = FourSeasons.leaves;
   const { drawPicture } = FourSeasons.pictures;
+  const { childrenOf } = FourSeasons.balls;
+  const { updateSnowmen, drawArms, drawClothes } = FourSeasons.snowman;
   const { boxTop, floor } = state;
 
   const SCENES = { ...FourSeasons.holidayScenes, ...FourSeasons.bulgarianScenes };
@@ -334,6 +336,19 @@ globalThis.FourSeasons ??= {};
     else drawShadedLeafBall(ball);
   }
 
+  // a ball with everything that sits on it
+  function drawStack(ball, colors) {
+    drawArms(ball);
+    drawBall(ball, colors);
+    drawClothes(ball);
+    for (const child of childrenOf(ball)) drawStack(child, colors);
+  }
+
+  // stack by stack, so a ball you hold in front of a snowman also covers its face
+  function drawBalls(colors) {
+    for (const ball of state.balls) if (!ball.parent) drawStack(ball, colors);
+  }
+
   function drawPowderClouds() {
     for (const { x, y, size, age, color } of state.powderClouds) {
       ctx.globalAlpha = 0.34 * (1 - age);
@@ -386,6 +401,7 @@ globalThis.FourSeasons ??= {};
     drawBehindMessageBox(eraseBehindText);
     drawBehindMessageBox(() => drawThunderSky(colors));
     // balls stay in front, a ball with gaps in it would look broken
-    for (const ball of state.balls) drawBall(ball, colors);
+    updateSnowmen(dt);
+    drawBalls(colors);
   };
 })();

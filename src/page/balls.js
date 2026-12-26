@@ -36,6 +36,12 @@ FourSeasons.balls = (() => {
       // the ball it sits on, and in which direction from it
       parent: null,
       parentDirection: { x: 0, y: -1 },
+      // how much further it still has to sink into that ball
+      sinkLeft: 0,
+      // how far it has turned into part of a snowman, from 0 to 1, see draw/snowman.js
+      headProgress: 0,
+      bodyProgress: 0,
+      bodyLean: 0,
       isCarrying: false,
       // from the pointer to the middle of the ball while it is held
       grabOffset: { x: 0, y: 0 },
@@ -51,6 +57,8 @@ FourSeasons.balls = (() => {
     for (let current = ball; current; current = current.parent) if (current === other) return true;
     return false;
   }
+  // a stacked ball sits slightly inside the one below
+  const stackDistance = (upper, lower) => lower.radius + upper.radius * 0.88;
   const areStacked = (a, b) => sitsOn(a, b) || sitsOn(b, a);
 
   // grows a ball with what it rolls over
@@ -143,6 +151,7 @@ FourSeasons.balls = (() => {
 
     upper.parent = lower;
     upper.parentDirection = { x: normalX, y: -Math.abs(normalY) };
+    upper.sinkLeft = Math.hypot(upper.x - lower.x, upper.y - lower.y) - stackDistance(upper, lower);
     upper.vx = upper.vy = 0;
     return true;
   }
@@ -228,7 +237,7 @@ FourSeasons.balls = (() => {
 
   function placeStackOn(ball) {
     for (const child of childrenOf(ball)) {
-      const distance = ball.radius + child.radius * 0.88;
+      const distance = stackDistance(child, ball) + child.sinkLeft;
       child.x = ball.x + child.parentDirection.x * distance;
       child.y = ball.y + child.parentDirection.y * distance;
       placeStackOn(child);
@@ -247,7 +256,10 @@ FourSeasons.balls = (() => {
       for (let j = i + 1; j < balls.length; j++) collide(balls[i], balls[j]);
     }
 
-    for (const ball of balls) ball.isCarrying = false;
+    for (const ball of balls) {
+      ball.isCarrying = false;
+      ball.sinkLeft *= Math.exp(-dt * 9);
+    }
     for (const ball of balls) if (ball.parent) ball.parent.isCarrying = true;
     for (const ball of balls) if (!ball.parent && ball.isCarrying) placeStackOn(ball);
   }

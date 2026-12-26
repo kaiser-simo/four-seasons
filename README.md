@@ -88,7 +88,7 @@ To try your own changes, run `node scripts/build-firefox.mjs`. It makes a `four-
 
 - **Roll:** press on the pile along the message box or the bottom of the page, and drag.
 - **Throw:** let go mid-swing.
-- **Stack:** drop one ball on top of another and it sticks.
+- **Stack:** drop one ball on top of another and it sticks. Stack two or three snowballs and they turn into a snowman.
 - **Smash:** double-click a ball to crumble it, or press **Alt+X** to crumble them all. You can change the shortcut at `chrome://extensions/shortcuts`.
 
 ## Seasons and weather
