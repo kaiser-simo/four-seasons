@@ -145,7 +145,7 @@ It draws on a transparent canvas over the page. The piles are lists of heights, 
 | `src/setup/` | The page for choosing sites and holidays |
 | `src/shared/` | Settings, supported sites and colors |
 | `src/background.js` | The keyboard shortcut, the optional sites, and opening the setup page once |
-| `scripts/` | Makes the Firefox copy |
+| `scripts/` | Makes the Firefox copy, and sends new releases to the Chrome Web Store |
 | `tests/` | Checks the holiday dates, run with `node --test` |
 
 The files share one global object, `FourSeasons`, and each adds its own part to it. A new file for the chat page has to be added to the list in `manifest.json`, after the files it uses.
