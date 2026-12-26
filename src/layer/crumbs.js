@@ -109,10 +109,7 @@ FourSeasons.crumbs = (() => {
       return;
     }
 
-    if (ball === state.heldBall) {
-      state.heldBall = null;
-      document.documentElement.classList.remove('four-seasons-holding');
-    }
+    if (ball === state.heldBall) state.heldBall = null;
     // whatever sat on top falls
     for (const child of childrenOf(ball)) child.parent = null;
     state.balls = state.balls.filter((other) => other !== ball);

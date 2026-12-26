@@ -3,17 +3,12 @@ globalThis.FourSeasons ??= {};
 
 // grabbing, rolling, throwing and smashing with the mouse or a finger
 // listeners run before the page's own, so a grab never clicks what is underneath
+// the layer moves the balls, this only tells it what the pointer does
 FourSeasons.pointer = (() => {
   const { state } = FourSeasons;
-  const { clamp } = FourSeasons.math;
-  const { grounds, heightAt } = FourSeasons.ground;
-  const { makeBall } = FourSeasons.balls;
-  const { crumble } = FourSeasons.crumbs;
-  const { pointer } = state;
-  const rootClasses = document.documentElement.classList;
+  const { tell } = FourSeasons.layer;
 
   const MAX_BALLS = 40;
-  const MAX_THROW_SPEED = 2600;
   const DOUBLE_PRESS_MS = 400;
   // things on the page that must stay clickable, even under a ball
   const CONTROLS = [
@@ -30,18 +25,30 @@ FourSeasons.pointer = (() => {
     '[role="menu"]',
   ].join();
 
-  let lastPress = { ball: null, time: 0, x: 0, y: 0 };
+  // the pointer while it holds a ball, with its speed for throwing
+  const pointer = { x: 0, y: 0, vx: 0, vy: 0, movedAt: 0 };
+  // lies over the page while you hold a ball, so the cursor stays a closed hand
+  const shield = document.createElement('div');
+  shield.id = 'four-seasons-shield';
+
+  let lastPress = { id: null, time: 0, x: 0, y: 0 };
+  // stops the click after a grab from reaching the page
+  let isBlockingClicks = false;
   let blockDoubleClickUntil = 0;
+  // the element that shows the open hand, and the cursor it had before
+  let handElement = null;
+  let previousCursor = '';
 
   function findBallAt(x, y) {
     return state.balls.findLast((ball) => Math.hypot(x - ball.x, y - ball.y) <= Math.max(ball.radius, 12));
   }
 
   function findPileAt(x, y) {
-    return grounds.find((ground) => {
-      if (!ground.isReady || x < ground.left || x > ground.right) return false;
-      const height = heightAt(ground, x);
-      return height > 1.5 && y > ground.top - height - 6 && y < ground.top + 3;
+    return state.piles.find(({ left, right, top, heights }) => {
+      if (x < left || x > right) return false;
+      const cell = Math.floor(((x - left) / (right - left)) * heights.length);
+      const height = heights[Math.min(cell, heights.length - 1)];
+      return height > 1.5 && y > top - height - 6 && y < top + 3;
     });
   }
 
@@ -55,6 +62,16 @@ FourSeasons.pointer = (() => {
     return pile ? { pile } : null;
   }
 
+  // shows the open hand on one element, or on none
+  // changing the cursor of the whole page would make the browser go through the entire chat
+  function showHandOn(element) {
+    if (element === handElement) return;
+    if (handElement) handElement.style.cursor = previousCursor;
+    previousCursor = element?.style.cursor ?? '';
+    element?.style.setProperty('cursor', 'grab', 'important');
+    handElement = element;
+  }
+
   function hideFromPage(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -62,40 +79,37 @@ FourSeasons.pointer = (() => {
 
   function isDoublePress(ball, event, now) {
     const moved = Math.hypot(event.clientX - lastPress.x, event.clientY - lastPress.y);
-    return ball && ball === lastPress.ball && now - lastPress.time < DOUBLE_PRESS_MS && moved < 14;
+    return ball && ball.id === lastPress.id && now - lastPress.time < DOUBLE_PRESS_MS && moved < 14;
   }
 
   function onPointerDown(event) {
-    state.isBlockingClicks = false;
+    isBlockingClicks = false;
     if (event.button !== 0 || !event.isPrimary) return;
     const target = findGrabbable(event);
     if (!target) return;
 
     const now = performance.now();
     if (isDoublePress(target.ball, event, now)) {
-      lastPress.ball = null;
-      state.isBlockingClicks = true;
+      lastPress.id = null;
+      isBlockingClicks = true;
       blockDoubleClickUntil = now + 600;
-      crumble(target.ball);
+      tell({ crumble: target.ball.id });
       hideFromPage(event);
       return;
     }
 
-    let ball = target.ball;
-    if (ball) {
-      ball.grabOffset = { x: ball.x - event.clientX, y: ball.y - event.clientY };
-    } else {
-      if (state.balls.length >= MAX_BALLS) return;
-      ball = makeBall(event.clientX, target.pile.top - 6);
-      state.balls.push(ball);
-    }
-    ball.parent = null;
+    if (target.pile && state.balls.length >= MAX_BALLS) return;
+    // a new ball gets its name here, to recognise it when it is pressed again
+    const id = target.ball?.id ?? Math.random();
+    const { clientX: x, clientY: y } = event;
+    tell({ grab: id, x, y, pileTop: target.pile?.top });
 
-    Object.assign(pointer, { x: event.clientX, y: event.clientY, vx: 0, vy: 0, movedAt: now });
-    lastPress = { ball, time: now, x: event.clientX, y: event.clientY };
-    state.heldBall = ball;
-    state.isBlockingClicks = true;
-    rootClasses.add('four-seasons-holding');
+    Object.assign(pointer, { x, y, vx: 0, vy: 0, movedAt: now });
+    lastPress = { id, time: now, x, y };
+    state.isHolding = true;
+    isBlockingClicks = true;
+    showHandOn(null);
+    document.body.appendChild(shield);
     hideFromPage(event);
   }
 
@@ -111,36 +125,39 @@ FourSeasons.pointer = (() => {
   }
 
   function onPointerMove(event) {
-    state.mouse.x = event.clientX;
-    state.mouse.y = event.clientY;
-    if (state.heldBall) {
+    state.mouse = { x: event.clientX, y: event.clientY };
+    if (state.isHolding) {
       trackPointer(event);
+      tell({ pointer: state.mouse });
       hideFromPage(event);
       return;
     }
-    rootClasses.toggle('four-seasons-can-grab', !!findGrabbable(event));
+    showHandOn(findGrabbable(event) ? event.target : null);
+  }
+
+  function takeShieldAway() {
+    state.isHolding = false;
+    shield.remove();
   }
 
   // lets go of the held ball: throws it, or drops it if the pointer was held still
   function release() {
-    if (!state.heldBall) return;
+    if (!state.isHolding) return;
     const wasStill = performance.now() - pointer.movedAt > 90;
-    state.heldBall.vx = wasStill ? 0 : clamp(pointer.vx, -MAX_THROW_SPEED, MAX_THROW_SPEED);
-    state.heldBall.vy = wasStill ? 0 : clamp(pointer.vy, -MAX_THROW_SPEED, MAX_THROW_SPEED);
-    state.heldBall = null;
-    rootClasses.remove('four-seasons-holding');
+    tell({ letGo: wasStill ? { vx: 0, vy: 0 } : { vx: pointer.vx, vy: pointer.vy } });
+    takeShieldAway();
   }
 
   function onPointerUp(event) {
-    if (state.heldBall) hideFromPage(event);
+    if (state.isHolding) hideFromPage(event);
     release();
   }
 
   function onMouseEvent(event) {
-    if (!state.isBlockingClicks) return;
+    if (!isBlockingClicks) return;
     hideFromPage(event);
     // the click is the last event of a press
-    if (event.type === 'click') state.isBlockingClicks = false;
+    if (event.type === 'click') isBlockingClicks = false;
   }
 
   function onDoubleClick(event) {
@@ -149,7 +166,7 @@ FourSeasons.pointer = (() => {
 
   // stops the page from scrolling while a ball is dragged
   function onTouchMove(event) {
-    if (state.heldBall) event.preventDefault();
+    if (state.isHolding) event.preventDefault();
   }
 
   function listenForPointer() {
@@ -163,5 +180,5 @@ FourSeasons.pointer = (() => {
     addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
   }
 
-  return { listenForPointer, release };
+  return { listenForPointer, showHandOn, takeShieldAway, release };
 })();

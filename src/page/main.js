@@ -1,25 +1,22 @@
 'use strict';
 
-// starts and stops Four Seasons, and runs every frame
+// starts and stops Four Seasons, and tells the layer where things are on the page
 // loaded last, after all the other files listed in manifest.json
 (() => {
-  const { state, canvas, DEFAULT_SETTINGS, sites, drawPage } = FourSeasons;
-  const { grounds, placeGround } = FourSeasons.ground;
-  const { isDialogOpen, scanPage, resizeCanvas } = FourSeasons.layout;
-  const { moveBalls } = FourSeasons.balls;
-  const { crumbleAll, updateCrumbs } = FourSeasons.crumbs;
-  const { listenForPointer, release } = FourSeasons.pointer;
-  const { updateSeason, updateWeather } = FourSeasons.weather;
-  const { checkHolidaysSoon, updateHolidayThings } = FourSeasons.holidayThings;
-  const [boxTop, floor] = grounds;
+  const { state, layer, DEFAULT_SETTINGS, sites } = FourSeasons;
+  const { isDialogOpen, scanPage, continueTextSearch, findTextLines, measureMessageBox } = FourSeasons.layout;
+  const { listenForPointer, showHandOn, takeShieldAway, release } = FourSeasons.pointer;
 
-  // balls move in fixed steps, so they behave the same on slow and fast screens
-  const PHYSICS_STEP = 1 / 120;
   const SCAN_EVERY_MS = 500;
   const CHECK_EVERY_MS = 300;
+  const DIALOG_CHECK_EVERY_MS = 100;
+  const TEXT_CHECK_EVERY_MS = 50;
 
-  let lastFrameAt = 0;
-  let physicsTime = 0;
+  let isUnderDialog = false;
+  let nextDialogCheckAt = 0;
+  // what the layer already knows, to only tell it what changed
+  let sentPlace = '';
+  let sentLines = null;
 
   const site = sites.find((candidate) => candidate.hosts.includes(location.hostname));
   if (!site || window.fourSeasonsRunning) return;
@@ -28,62 +25,76 @@
   function shouldRun() {
     const path = location.pathname;
     const isWantedPage = site.newChatPath.test(path) || (state.settings.chats && site.chatPath.test(path));
-    return state.settings.on && !document.hidden && isWantedPage && !isDialogOpen();
+    return state.settings.on && !document.hidden && isWantedPage && !checkForDialog();
   }
 
-  // follows the page every frame, because the message box moves and grows as you type
-  function updateGrounds(now) {
-    if (now > state.nextScanAt || (state.messageBox && !state.messageBox.isConnected)) {
-      scanPage();
-      state.nextScanAt = now + SCAN_EVERY_MS;
+  // looks only now and then, because asking the page on every frame is slow
+  function checkForDialog() {
+    const now = performance.now();
+    if (now >= nextDialogCheckAt) {
+      isUnderDialog = isDialogOpen();
+      nextDialogCheckAt = now + DIALOG_CHECK_EVERY_MS;
     }
-    const box = state.messageBox?.getBoundingClientRect();
-    if (box?.width) {
-      const inset = state.messageBoxInset;
-      placeGround(boxTop, box.left + inset, box.right - inset, box.top + 1);
-    } else {
-      boxTop.isReady = false;
-    }
-    placeGround(floor, state.sidebarRight, state.width, state.height);
+    return isUnderDialog;
+  }
+
+  // the message box moves and grows as you type, so this is asked on every frame
+  function sendPlace() {
+    const { sidebarRight, isDark, mouse } = state;
+    const place = { box: measureMessageBox(), sidebarRight, isDark, mouse };
+    const text = JSON.stringify(place);
+    if (text === sentPlace) return;
+    sentPlace = text;
+    layer.tell({ place });
+  }
+
+  // finding the text is the slowest part, and it mostly stays where it is
+  function sendTextLines() {
+    const now = performance.now();
+    if (now < state.nextTextCheckAt) return;
+    const lines = findTextLines();
+    // the slower the computer, the less often, so it never takes more than a small part of the time
+    state.nextTextCheckAt = now + Math.max(TEXT_CHECK_EVERY_MS, (performance.now() - now) * 25);
+    if (lines.length === sentLines?.length && lines.every((value, i) => value === sentLines[i])) return;
+    sentLines = lines;
+    layer.tell({ lines });
   }
 
   function runFrame(now) {
     if (!state.isRunning) return;
     if (!shouldRun()) return stop();
-    updateGrounds(now);
-
-    // capped, so nothing jumps after the tab was asleep
-    const dt = Math.min(0.05, (now - lastFrameAt) / 1000 || 0);
-    lastFrameAt = now;
-    physicsTime += dt;
-    while (physicsTime >= PHYSICS_STEP) {
-      moveBalls(PHYSICS_STEP);
-      physicsTime -= PHYSICS_STEP;
+    if (now > state.nextScanAt || (state.messageBox && !state.messageBox.isConnected)) {
+      scanPage();
+      state.nextScanAt = now + SCAN_EVERY_MS;
     }
-
-    updateSeason();
-    updateCrumbs(dt);
-    updateWeather(dt);
-    updateHolidayThings(dt);
-    drawPage(dt);
+    continueTextSearch();
+    sendPlace();
+    sendTextLines();
     requestAnimationFrame(runFrame);
+  }
+
+  // forgets what was sent, so the layer gets everything again
+  function lookAgain() {
+    state.width = innerWidth;
+    state.height = innerHeight;
+    state.nextScanAt = 0;
+    state.nextTextCheckAt = 0;
+    sentPlace = '';
+    sentLines = null;
   }
 
   function start() {
     state.isRunning = true;
-    (document.body || document.documentElement).appendChild(canvas);
-    resizeCanvas();
-    lastFrameAt = performance.now();
-    physicsTime = 0;
+    lookAgain();
+    layer.show();
     requestAnimationFrame(runFrame);
   }
 
   function stop() {
     release();
+    showHandOn(null);
     state.isRunning = false;
-    state.isBlockingClicks = false;
-    document.documentElement.classList.remove('four-seasons-can-grab', 'four-seasons-holding');
-    canvas.remove();
+    layer.hide();
   }
 
   // these sites change page without reloading, so nothing tells us when to start or stop
@@ -91,8 +102,8 @@
     if (state.isRunning !== shouldRun()) {
       if (state.isRunning) stop();
       else start();
-    } else if (state.isRunning && !canvas.isConnected) {
-      document.body.appendChild(canvas);
+    } else if (state.isRunning && !layer.frame.isConnected) {
+      layer.show();
     }
   }
 
@@ -100,14 +111,19 @@
     for (const key in changes) {
       if (key in state.settings) state.settings[key] = changes[key].newValue ?? DEFAULT_SETTINGS[key];
     }
-    if (changes.holiday || changes.celebrate) checkHolidaysSoon();
-    if (changes.clearedAt) crumbleAll();
   }
 
-  listenForPointer();
-  addEventListener('resize', () => {
-    if (state.isRunning) resizeCanvas();
+  layer.listen({
+    onReady() {
+      lookAgain();
+      layer.tell({ isRunning: state.isRunning });
+    },
+    onDropped: takeShieldAway,
   });
+  listenForPointer();
+  addEventListener('resize', lookAgain);
+  // text that scrolls has to be found again for the next frame
+  addEventListener('scroll', () => (state.nextTextCheckAt = 0), { capture: true, passive: true });
   setInterval(checkPage, CHECK_EVERY_MS);
 
   chrome.storage.local.get(DEFAULT_SETTINGS, (saved) => {

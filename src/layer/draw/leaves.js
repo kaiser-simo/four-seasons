@@ -6,9 +6,17 @@ FourSeasons.leaves = (() => {
   const { state, ctx } = FourSeasons;
   const { TAU, GOLDEN_ANGLE, clamp, steadyRandom, pick } = FourSeasons.math;
   const { CELL_WIDTH } = FourSeasons.ground;
-  const { resetTransform } = FourSeasons.layout;
 
   const SPRITE_SIZE = 64;
+
+  // forgotten together with the ball
+  const ballPictures = new WeakMap();
+
+  // piles change slowly, so they are not drawn again on every frame
+  const PILE_REDRAW_EVERY_MS = 50;
+  // room around a pile for leaves that stick out
+  const PILE_MARGIN = 14;
+  const pilePictures = new Map();
 
   // looks of the two kinds, sizes are in pixels
   // undersideColor: seen between the leaves of a pile or ball
@@ -107,27 +115,33 @@ FourSeasons.leaves = (() => {
 
   // call resetTransform after the last leaf, saving and restoring for each one is too slow
   // flatten: 1 is seen from above, less looks tilted
-  function stampLeaf(kindName, variant, x, y, angle, radius, flatten) {
+  function stampLeaf(kindName, variant, x, y, angle, radius, flatten, target = ctx) {
     const scale = state.pixelRatio;
     const cos = Math.cos(angle) * scale;
     const sin = Math.sin(angle) * scale;
-    ctx.setTransform(cos, sin, -sin * flatten, cos * flatten, x * scale, y * scale);
-    ctx.drawImage(pick(KINDS[kindName].sprites, variant), -radius, -radius, radius * 2, radius * 2);
+    target.setTransform(cos, sin, -sin * flatten, cos * flatten, x * scale, y * scale);
+    target.drawImage(pick(KINDS[kindName].sprites, variant), -radius, -radius, radius * 2, radius * 2);
   }
 
   // layers of leaves, the top one growing in as the pile gets deeper
-  function drawLeafPile(ground) {
+  function paintLeafPile({ heights, maxPileHeight, seed }, width, image) {
     const { undersideColor, layerHeight, leafSize, cellsPerLeaf } = KINDS[state.material];
-    const { heights, left, right, top, seed } = ground;
+    const left = PILE_MARGIN;
+    const top = PILE_MARGIN + maxPileHeight;
 
-    ctx.beginPath();
-    ctx.moveTo(left, top + 1);
+    // setting the size also wipes the old picture
+    image.width = Math.ceil((width + PILE_MARGIN * 2) * state.pixelRatio);
+    image.height = Math.ceil((maxPileHeight + PILE_MARGIN * 2) * state.pixelRatio);
+    const target = image.getContext('2d');
+    target.scale(state.pixelRatio, state.pixelRatio);
+    target.beginPath();
+    target.moveTo(left, top + 1);
     heights.forEach((height, i) => {
-      ctx.lineTo(left + (i + 0.5) * CELL_WIDTH, top - Math.max(0, height - 4));
+      target.lineTo(left + (i + 0.5) * CELL_WIDTH, top - Math.max(0, height - 4));
     });
-    ctx.lineTo(right, top + 1);
-    ctx.fillStyle = undersideColor;
-    ctx.fill();
+    target.lineTo(left + width, top + 1);
+    target.fillStyle = undersideColor;
+    target.fill();
 
     for (let i = 0; i < heights.length; i += cellsPerLeaf) {
       for (let layer = 0; layer * layerHeight < heights[i]; layer++) {
@@ -142,38 +156,85 @@ FourSeasons.leaves = (() => {
           steadyRandom(leafSeed + 2) * TAU,
           leafSize * (0.75 + steadyRandom(leafSeed + 3) * 0.5) * grown,
           0.75,
+          target,
         );
       }
     }
-    resetTransform();
+  }
+
+  function drawLeafPile(ground) {
+    const { left, right, top, maxPileHeight } = ground;
+    const width = right - left;
+    const now = performance.now();
+    let picture = pilePictures.get(ground);
+    if (!picture) {
+      picture = { image: document.createElement('canvas') };
+      pilePictures.set(ground, picture);
+    }
+    const isSame = picture.width === width && picture.material === state.material;
+    if (!isSame || now >= picture.redrawAt) {
+      paintLeafPile(ground, width, picture.image);
+      Object.assign(picture, { width, material: state.material, redrawAt: now + PILE_REDRAW_EVERY_MS });
+    }
+    const { image } = picture;
+    const scale = 1 / state.pixelRatio;
+    const y = top - maxPileHeight - PILE_MARGIN;
+    ctx.drawImage(image, left - PILE_MARGIN, y, image.width * scale, image.height * scale);
   }
 
   // draws from the edge inwards, so the leaves overlap like scales
-  function drawLeafBall(ball) {
+  function makeLeafBallImage({ radius, seed }) {
     const { undersideColor, ballLeafScale } = KINDS[state.material];
-    const leafCount = Math.round(clamp(ball.radius * 2.2, 12, 420));
-    const leafSize = clamp(ball.radius * 0.17, 5, 24) * ballLeafScale;
+    const leafCount = Math.round(clamp(radius * 2.2, 12, 420));
+    const leafSize = clamp(radius * 0.17, 5, 24) * ballLeafScale;
+    // leaves on the edge stick out
+    const reach = radius + leafSize * 1.2;
 
-    ctx.fillStyle = undersideColor;
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, ball.radius * 0.94, 0, TAU);
-    ctx.fill();
+    const image = document.createElement('canvas');
+    image.width = image.height = Math.ceil(reach * 2 * state.pixelRatio);
+    const target = image.getContext('2d');
+    target.scale(state.pixelRatio, state.pixelRatio);
+    target.fillStyle = undersideColor;
+    target.beginPath();
+    target.arc(reach, reach, radius * 0.94, 0, TAU);
+    target.fill();
 
     for (let i = 0; i < leafCount; i++) {
-      const leafSeed = ball.seed + i;
-      const angle = i * GOLDEN_ANGLE + ball.angle;
-      const distance = Math.sqrt((leafCount - i - 0.5) / leafCount) * ball.radius * 0.95;
+      const leafSeed = seed + i;
+      const angle = i * GOLDEN_ANGLE;
+      const distance = Math.sqrt((leafCount - i - 0.5) / leafCount) * radius * 0.95;
       stampLeaf(
         state.material,
         steadyRandom(leafSeed) * 99,
-        ball.x + Math.cos(angle) * distance,
-        ball.y + Math.sin(angle) * distance,
-        steadyRandom(leafSeed + 0.5) * TAU + ball.angle,
+        reach + Math.cos(angle) * distance,
+        reach + Math.sin(angle) * distance,
+        steadyRandom(leafSeed + 0.5) * TAU,
         leafSize * (0.8 + steadyRandom(leafSeed + 0.7) * 0.4),
         0.85,
+        target,
       );
     }
-    resetTransform();
+    return { image, reach, radius, material: state.material, pixelRatio: state.pixelRatio };
+  }
+
+  // a ball has hundreds of leaves, so they are drawn once and then turned as one picture
+  function drawLeafBall(ball) {
+    let picture = ballPictures.get(ball);
+    const isUsable =
+      picture?.material === state.material &&
+      picture.pixelRatio === state.pixelRatio &&
+      // stretched a little while the ball grows
+      ball.radius <= picture.radius * 1.02;
+    if (!isUsable) {
+      picture = makeLeafBallImage(ball);
+      ballPictures.set(ball, picture);
+    }
+    const reach = (picture.reach * ball.radius) / picture.radius;
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(ball.angle);
+    ctx.drawImage(picture.image, -reach, -reach, reach * 2, reach * 2);
+    ctx.restore();
   }
 
   const ballShade = () => KINDS[state.material].ballShade;

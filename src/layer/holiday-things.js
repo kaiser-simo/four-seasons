@@ -7,9 +7,8 @@ FourSeasons.holidayThings = (() => {
   const { state, activeHolidays } = FourSeasons;
   const { randomAngle, randomAround, randomBetween, randomInt } = FourSeasons.math;
   const { surfaceAt } = FourSeasons.ground;
-  const { openWidth, randomX, wrapAcross } = FourSeasons.layout;
+  const { openWidth, randomX, wrapAcross } = FourSeasons.view;
   const { makeBall, childrenOf } = FourSeasons.balls;
-  const { release } = FourSeasons.pointer;
   const { floor } = state;
 
   const SECONDS_BETWEEN_CHECKS = 5;
@@ -27,7 +26,7 @@ FourSeasons.holidayThings = (() => {
   function removePropsOfPastHolidays() {
     const isLeftOver = (ball) => ball.prop && !state.holidays.some((holiday) => ownsProp(holiday, ball));
     for (const ball of state.balls.filter(isLeftOver)) {
-      if (ball === state.heldBall) release();
+      if (ball === state.heldBall) state.heldBall = null;
       for (const child of childrenOf(ball)) child.parent = null;
     }
     state.balls = state.balls.filter((ball) => !isLeftOver(ball));

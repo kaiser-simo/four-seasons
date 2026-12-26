@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Four Seasons",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Unofficial. Seasons, weather and holidays for claude.ai and other AI chats. Roll giant balls of snow or leaves, then smash them.",
   "homepage_url": "https://github.com/kaiser-simo/four-seasons",
   "permissions": ["storage", "scripting"],
@@ -29,30 +29,29 @@
       "js": [
         "src/shared/settings.js",
         "src/shared/sites.js",
-        "src/holidays/dates.js",
-        "src/holidays/list.js",
-        "src/page/math.js",
-        "src/page/seasons.js",
         "src/page/state.js",
-        "src/page/ground.js",
+        "src/page/layer.js",
         "src/page/layout.js",
-        "src/page/balls.js",
-        "src/page/crumbs.js",
         "src/page/pointer.js",
-        "src/page/weather.js",
-        "src/page/holiday-things.js",
-        "src/page/draw/brushes.js",
-        "src/page/draw/leaves.js",
-        "src/page/draw/snowman.js",
-        "src/page/draw/holiday-pictures.js",
-        "src/page/draw/scene-helpers.js",
-        "src/page/draw/holiday-scenes.js",
-        "src/page/draw/bulgarian-scenes.js",
-        "src/page/draw/page.js",
         "src/page/main.js"
       ],
       "css": ["src/page/page.css"],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/layer/layer.html"],
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://copilot.cloud.microsoft/*",
+        "https://copilot.com/*",
+        "https://copilot.microsoft.com/*"
+      ]
+    }
+  ],
+  "cross_origin_embedder_policy": { "value": "require-corp" }
 }

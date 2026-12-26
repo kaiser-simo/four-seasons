@@ -7,7 +7,7 @@ FourSeasons.holidayScenes = (() => {
   const { state, ctx } = FourSeasons;
   const { TAU, pick, randomAngle, randomBetween, randomInt, steadyRandom } = FourSeasons.math;
   const { hanukkahNight } = FourSeasons.dates;
-  const { openWidth } = FourSeasons.layout;
+  const { openWidth } = FourSeasons.view;
   const { fillShape, fillEllipse, fillPolygon, fillRect, strokeShape, strokeLine, drawAt, drawFlame } =
     FourSeasons.brushes;
   const { drawPicture } = FourSeasons.pictures;

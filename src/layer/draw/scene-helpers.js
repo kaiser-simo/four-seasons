@@ -6,7 +6,7 @@ FourSeasons.sceneHelpers = (() => {
   const { state, ctx } = FourSeasons;
   const { TAU } = FourSeasons.math;
   const { surfaceAt } = FourSeasons.ground;
-  const { openWidth } = FourSeasons.layout;
+  const { openWidth } = FourSeasons.view;
   const { fillEllipse, fillRect, strokeLine, strokeShape, drawAt } = FourSeasons.brushes;
   const { boxTop, floor } = state;
 

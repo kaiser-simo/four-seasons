@@ -6,7 +6,7 @@ FourSeasons.weather = (() => {
   const { state, SEASONS, currentSeason } = FourSeasons;
   const { randomAngle, randomAround, randomBetween, randomInt } = FourSeasons.math;
   const { CELL_WIDTH, grounds, heightAt, isOverMessageBox, targetHeight, addToPile } = FourSeasons.ground;
-  const { openWidth, randomX, wrapAcross } = FourSeasons.layout;
+  const { openWidth, randomX, wrapAcross } = FourSeasons.view;
   const { addCrumb, crumbleAll } = FourSeasons.crumbs;
   const { boxTop, floor } = state;
 

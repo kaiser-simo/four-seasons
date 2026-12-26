@@ -3,7 +3,14 @@ globalThis.FourSeasons ??= {};
 
 // finds out where things are on the page
 FourSeasons.layout = (() => {
-  const { state, canvas, ctx } = FourSeasons;
+  const { state } = FourSeasons;
+
+  const DIALOGS = 'dialog[open], [role="dialog"], [role="alertdialog"]';
+  const TEXT_SEARCH_MS_PER_FRAME = 1;
+
+  let openDialog = null;
+  // the search for text that is going on now, if any
+  let textSearch = null;
 
   const cornerRadius = (element) => parseFloat(getComputedStyle(element).borderTopLeftRadius);
 
@@ -43,21 +50,28 @@ FourSeasons.layout = (() => {
     return lowBox ?? input;
   }
 
+  // big enough to be a window, because small menus use the same role and those can stay
+  function coversPage(dialog) {
+    const { left, right, top, bottom, width } = dialog.getBoundingClientRect();
+    const x = innerWidth / 2;
+    const y = innerHeight / 2;
+    const coversMiddle = left < x && right > x && top < y && bottom > y;
+    const isBig = width >= Math.min(400, innerWidth * 0.8);
+    return (
+      coversMiddle && isBig && dialog.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    );
+  }
+
   // settings and other windows that open on top of the page
+  // only looks at the middle of the page, because searching a long chat for windows is slow
   function isDialogOpen() {
     if (/^#settings\b/.test(location.hash)) return true;
-    const dialogs = document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]');
-    return [...dialogs].some((dialog) => {
-      const { left, right, top, bottom, width } = dialog.getBoundingClientRect();
-      const x = innerWidth / 2;
-      const y = innerHeight / 2;
-      const coversMiddle = left < x && right > x && top < y && bottom > y;
-      // small menus use the same role, those can stay
-      const isBig = width >= Math.min(400, innerWidth * 0.8);
-      return (
-        coversMiddle && isBig && dialog.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-      );
-    });
+    // a menu that opens on top of a window can hide it, so the last one is checked first
+    if (openDialog && coversPage(openDialog)) return true;
+    openDialog = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    do openDialog = openDialog?.closest(DIALOGS);
+    while (openDialog && !coversPage(openDialog) && (openDialog = openDialog.parentElement));
+    return !!openDialog;
   }
 
   function isPageDark() {
@@ -101,33 +115,50 @@ FourSeasons.layout = (() => {
   }
 
   // the closest element around the text that cuts off what sticks out, like a code block
-  function findClipper(element) {
-    while (element && element !== document.body) {
-      if (getComputedStyle(element).overflow !== 'visible') return element;
-      element = element.parentElement;
+  // `known` holds earlier answers, because texts share most of what is around them
+  function findClipper(element, known) {
+    if (!element || element === document.body) return null;
+    if (!known.has(element)) {
+      const isClipper = getComputedStyle(element).overflow !== 'visible';
+      known.set(element, isClipper ? element : findClipper(element.parentElement, known));
     }
-    return null;
+    return known.get(element);
   }
 
   // text on the screen or at most one screen away, so a long chat stays fast
-  function findNearbyText() {
-    const { FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP, SHOW_ELEMENT, SHOW_TEXT } = NodeFilter;
+  // yields now and then, so the work can be spread over many frames
+  function* findNearbyText() {
+    const { FILTER_ACCEPT, FILTER_REJECT, SHOW_ELEMENT, SHOW_TEXT } = NodeFilter;
     const visibility = { opacityProperty: true, visibilityProperty: true };
     const walker = document.createTreeWalker(document.body, SHOW_ELEMENT | SHOW_TEXT, (node) => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        return node.parentElement.checkVisibility(visibility) ? FILTER_ACCEPT : FILTER_SKIP;
-      }
+      if (node.nodeType === Node.TEXT_NODE) return FILTER_ACCEPT;
+      if (node instanceof SVGElement) return FILTER_REJECT;
       const { top, bottom, height } = node.getBoundingClientRect();
       const isFarAway = height > 0 && (bottom < -state.height || top > state.height * 2);
-      return isFarAway ? FILTER_REJECT : FILTER_SKIP;
+      return isFarAway ? FILTER_REJECT : FILTER_ACCEPT;
     });
 
     const texts = [];
-    while (walker.nextNode()) {
+    const knownClippers = new Map();
+    for (let count = 1; walker.nextNode(); count++) {
+      if (count % 10 === 0) yield;
       const node = walker.currentNode;
-      texts.push({ node, clipper: findClipper(node.parentElement) });
+      const parent = node.parentElement;
+      if (node.nodeType !== Node.TEXT_NODE || !parent?.checkVisibility(visibility)) continue;
+      texts.push({ node, clipper: findClipper(parent, knownClippers) });
     }
     return texts;
+  }
+
+  // goes on with the search for a moment, called on every frame
+  function continueTextSearch() {
+    const stopAt = performance.now() + TEXT_SEARCH_MS_PER_FRAME;
+    while (textSearch && performance.now() < stopAt) {
+      const { done, value } = textSearch.next();
+      if (!done) continue;
+      state.nearbyText = value;
+      textSearch = null;
+    }
   }
 
   function hasBackground(element) {
@@ -151,7 +182,7 @@ FourSeasons.layout = (() => {
     return [...covers];
   }
 
-  // the boxes around the lines of text you can see
+  // the boxes around the lines of text you can see: left, top, width and height of each, one after another
   // only asks where text is, never what it says
   function findTextLines() {
     const lines = [];
@@ -179,7 +210,7 @@ FourSeasons.layout = (() => {
         // text meant only for screen readers is squeezed into a single pixel
         if (right - left < 2 || bottom - top < 2) continue;
         if (isCovered(node, (left + right) / 2, (top + bottom) / 2)) continue;
-        lines.push({ left, top, width: right - left, height: bottom - top });
+        lines.push(left, top, right - left, bottom - top);
       }
     }
     return lines;
@@ -188,49 +219,22 @@ FourSeasons.layout = (() => {
   function scanPage() {
     state.messageBox = findMessageBox();
     state.isDark = isPageDark();
-    state.sidebarRight = findSidebarRight();
     state.messageBoxInset = findMessageBoxInset(state.messageBox);
-    state.nearbyText = findNearbyText();
+    state.messageBoxRadius = (state.messageBox && cornerRadius(state.messageBox)) || 0;
+    textSearch ??= findNearbyText();
+    // while you hold a ball the shield is on top, which hides the page from these two
+    if (state.isHolding) return;
+    state.sidebarRight = findSidebarRight();
     state.covers = findCovers();
   }
 
-  // undoes any moving, turning or scaling
-  function resetTransform() {
-    ctx.setTransform(state.pixelRatio, 0, 0, state.pixelRatio, 0, 0);
+  // the numbers the layer needs to draw around the message box
+  function measureMessageBox() {
+    const rect = state.messageBox?.getBoundingClientRect();
+    if (!rect?.width) return null;
+    const { left, top, width, height } = rect;
+    return { left, top, width, height, radius: state.messageBoxRadius, inset: state.messageBoxInset };
   }
 
-  function resizeCanvas() {
-    state.width = innerWidth;
-    state.height = innerHeight;
-    // more than 2 costs a lot of drawing for no visible gain
-    state.pixelRatio = Math.min(2, devicePixelRatio || 1);
-    canvas.width = state.width * state.pixelRatio;
-    canvas.height = state.height * state.pixelRatio;
-    resetTransform();
-    state.nextScanAt = 0;
-  }
-
-  // the part of the page to the right of the sidebar
-  const openWidth = () => state.width - state.floor.left;
-  const randomX = () => state.floor.left + Math.random() * openWidth();
-
-  // brings something that left on one side back in on the other
-  // `extra` is how much further than the page width it jumps, so it comes back just out of sight
-  function wrapAcross(thing, margin, extra) {
-    const jump = openWidth() + extra;
-    if (thing.x < state.floor.left - margin) thing.x += jump;
-    else if (thing.x > state.width + margin) thing.x -= jump;
-  }
-
-  return {
-    cornerRadius,
-    isDialogOpen,
-    scanPage,
-    findTextLines,
-    resetTransform,
-    resizeCanvas,
-    openWidth,
-    randomX,
-    wrapAcross,
-  };
+  return { isDialogOpen, scanPage, continueTextSearch, findTextLines, measureMessageBox };
 })();

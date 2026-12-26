@@ -14,6 +14,8 @@ FourSeasons.balls = (() => {
 
   function makeBall(x, y) {
     return {
+      // how the page part names it
+      id: Math.random(),
       x,
       y,
       vx: 0,
@@ -195,7 +197,7 @@ FourSeasons.balls = (() => {
   // follows the pointer with a little lag
   // moves in small steps, so a fast swing doesn't skip parts of the pile
   function moveHeldBall(ball, dt) {
-    const follow = 1 - Math.exp(-dt * 26);
+    const follow = 1 - Math.exp(-dt * 45);
     const moveX = (state.pointer.x + ball.grabOffset.x - ball.x) * follow;
     const moveY = (state.pointer.y + ball.grabOffset.y - ball.y) * follow;
     const steps = Math.min(60, Math.ceil(Math.hypot(moveX, moveY) / 3) || 1);

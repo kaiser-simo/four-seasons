@@ -6,7 +6,7 @@ globalThis.FourSeasons ??= {};
 FourSeasons.bulgarianScenes = (() => {
   const { state, ctx } = FourSeasons;
   const { TAU, pick, randomAround, randomBetween, steadyRandom } = FourSeasons.math;
-  const { openWidth } = FourSeasons.layout;
+  const { openWidth } = FourSeasons.view;
   const { fillShape, fillEllipse, fillPolygon, fillRect, strokeShape, strokeLine, drawAt } =
     FourSeasons.brushes;
   const { PARTY_COLORS, drawPicture } = FourSeasons.pictures;

@@ -133,13 +133,14 @@ The same menu sets the biggest size, growth speed, how much falls, and whether t
 
 ## How it works
 
-It draws on a transparent canvas over the page. The piles are lists of heights, and the balls use simple circle physics. There are no dependencies and no build step, and it contains no code from any of these sites.
+It draws on a transparent layer over the page. The layer is a page of the extension itself, so it keeps moving smoothly while the site is busy. A small part inside the site tells it where the text and the message box are, and what the mouse does. The piles are lists of heights, and the balls use simple circle physics. There are no dependencies and no build step, and it contains no code from any of these sites.
 
 | Where | What |
 | --- | --- |
 | `manifest.json` | Tells the browser what to load, and in which order |
-| `src/page/` | Runs on the chat page: piles, balls, weather and mouse. `main.js` starts it and runs every frame |
-| `src/page/draw/` | Everything that is drawn, including the holiday pictures and scenes |
+| `src/page/` | Runs inside the chat page: finds the text and the message box, follows the mouse, and passes that on to the layer |
+| `src/layer/` | The layer over the page: piles, balls and weather. `main.js` starts it and runs every frame |
+| `src/layer/draw/` | Everything that is drawn, including the holiday pictures and scenes |
 | `src/holidays/` | The list of holidays and how their dates are worked out |
 | `src/popup/` | The toolbar menu |
 | `src/setup/` | The page for choosing sites and holidays |
@@ -148,7 +149,7 @@ It draws on a transparent canvas over the page. The piles are lists of heights, 
 | `scripts/` | Makes the Firefox copy, and sends new releases to the Chrome Web Store |
 | `tests/` | Checks the holiday dates, run with `node --test` |
 
-The files share one global object, `FourSeasons`, and each adds its own part to it. A new file for the chat page has to be added to the list in `manifest.json`, after the files it uses.
+The files share one global object, `FourSeasons`, and each adds its own part to it. A new file for the layer has to be added to the list in `src/layer/layer.html`, and one for the chat page to the list in `manifest.json`, after the files it uses.
 
 If things land in the wrong place after a site update, `findMessageBox()` in `src/page/layout.js` is the place to look.
 

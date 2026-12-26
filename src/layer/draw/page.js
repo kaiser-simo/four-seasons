@@ -6,7 +6,7 @@ globalThis.FourSeasons ??= {};
   const { state, ctx } = FourSeasons;
   const { TAU, steadyRandom, pick } = FourSeasons.math;
   const { CELL_WIDTH, grounds } = FourSeasons.ground;
-  const { cornerRadius, openWidth, resetTransform, findTextLines } = FourSeasons.layout;
+  const { openWidth, resetTransform } = FourSeasons.view;
   const { LIGHTNING_SECONDS } = FourSeasons.weather;
   const { fillEllipse, fillRect, strokeLine, strokeShape } = FourSeasons.brushes;
   const { stampLeaf, drawLeafPile, drawLeafBall, ballShade } = FourSeasons.leaves;
@@ -60,6 +60,10 @@ globalThis.FourSeasons ??= {};
   // how far each streak has travelled
   const streakPositions = [];
 
+  let textLayers = [];
+  // the lines that textLayers was made from
+  let shownTextLines = null;
+
   // goes underneath what is already there, so the text doesn't get lighter patches around it
   function drawThunderSky(colors) {
     ctx.save();
@@ -72,25 +76,37 @@ globalThis.FourSeasons ??= {};
     ctx.restore();
   }
 
-  // makes everything drawn so far look like it is behind the text
-  function eraseBehindText() {
+  // the shapes to erase around the lines of text, one for each layer
+  function makeTextLayers() {
     // [margin, opacity] from the outside in, for a soft edge
     const LAYERS = [
       [6, 0.35],
       [3, 0.6],
       [0, 1],
     ];
-    const lines = findTextLines();
+    const lines = state.textLines;
+    return LAYERS.map(([margin, opacity]) => {
+      const path = new Path2D();
+      for (let i = 0; i < lines.length; i += 4) {
+        const [left, top, width, height] = lines.slice(i, i + 4);
+        path.roundRect(left - margin, top - margin, width + margin * 2, height + margin * 2, margin + 2);
+      }
+      return { path, opacity };
+    });
+  }
+
+  // makes everything drawn so far look like it is behind the text
+  function eraseBehindText() {
+    if (state.textLines !== shownTextLines) {
+      shownTextLines = state.textLines;
+      textLayers = makeTextLayers();
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = '#000';
-    for (const [margin, opacity] of LAYERS) {
+    for (const { path, opacity } of textLayers) {
       ctx.globalAlpha = opacity;
-      ctx.beginPath();
-      for (const { left, top, width, height } of lines) {
-        ctx.roundRect(left - margin, top - margin, width + margin * 2, height + margin * 2, margin + 2);
-      }
-      ctx.fill();
+      ctx.fill(path);
     }
     ctx.restore();
   }
@@ -98,11 +114,11 @@ globalThis.FourSeasons ??= {};
   // leaves the message box clear, so nothing moves through it while you type
   function drawBehindMessageBox(draw) {
     ctx.save();
-    const box = state.messageBox?.getBoundingClientRect();
-    if (box?.width) {
+    const box = state.messageBox;
+    if (box) {
       ctx.beginPath();
       ctx.rect(0, 0, state.width, state.height);
-      ctx.roundRect(box.left, box.top, box.width, box.height, cornerRadius(state.messageBox) || 0);
+      ctx.roundRect(box.left, box.top, box.width, box.height, box.radius);
       ctx.clip('evenodd');
     }
     draw();
@@ -171,14 +187,37 @@ globalThis.FourSeasons ??= {};
     ctx.globalAlpha = 1;
   }
 
+  // a picture of one flake for each color, stamping it is much faster than drawing every flake
+  const snowflakes = {};
+  function makeSnowflake(color) {
+    const image = document.createElement('canvas');
+    image.width = image.height = 16;
+    const target = image.getContext('2d');
+    target.fillStyle = color;
+    target.ellipse(8, 8, 7, 7 * 0.68, 0, 0, TAU);
+    target.fill();
+    return image;
+  }
+
+  function drawSnowflakes({ fallingSnow }) {
+    const image = (snowflakes[fallingSnow] ??= makeSnowflake(fallingSnow));
+    const scale = state.pixelRatio;
+    for (const { x, y, size, phase } of state.flakes) {
+      const cos = Math.cos(phase * 0.6) * scale;
+      const sin = Math.sin(phase * 0.6) * scale;
+      // the flake fills 7 of the 8 pixels from the middle to the edge
+      const radius = (size * 1.25 * 8) / 7;
+      ctx.setTransform(cos, sin, -sin, cos, x * scale, y * scale);
+      ctx.drawImage(image, -radius, -radius, radius * 2, radius * 2);
+    }
+    resetTransform();
+  }
+
   function drawFlakes(colors) {
+    if (state.season === 'winter') return drawSnowflakes(colors);
     for (const { x, y, size, phase, variant } of state.flakes) {
-      if (state.season === 'winter') {
-        fillEllipse(colors.fallingSnow, x, y, size * 1.25, size * 0.85, phase * 0.6);
-      } else {
-        const flatten = 0.45 + 0.55 * Math.abs(Math.cos(phase * 1.9));
-        stampLeaf(state.season, variant, x, y, phase * 1.3 + variant, size, flatten);
-      }
+      const flatten = 0.45 + 0.55 * Math.abs(Math.cos(phase * 1.9));
+      stampLeaf(state.season, variant, x, y, phase * 1.3 + variant, size, flatten);
     }
     resetTransform();
   }

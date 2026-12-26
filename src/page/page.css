@@ -1,19 +1,25 @@
-#four-seasons {
+#four-seasons,
+#four-seasons-shield {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  pointer-events: none;
   z-index: 2147483000;
 }
 
-html.four-seasons-can-grab,
-html.four-seasons-can-grab * {
-  cursor: grab !important;
+#four-seasons {
+  display: block;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+  background: transparent;
+  /* the same as in layer.html, or the browser gives the layer a solid background */
+  color-scheme: light;
 }
 
-html.four-seasons-holding,
-html.four-seasons-holding * {
-  cursor: grabbing !important;
-  user-select: none !important;
+#four-seasons-shield {
+  cursor: grabbing;
 }
